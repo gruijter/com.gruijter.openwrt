@@ -91,7 +91,11 @@ class RouterDevice extends Device {
       const state = this[sym] || {};
       // check and repair incorrect capability(order)
       let capsChanged = false;
-      const correctCaps = [...this.driver.ds.commonCaps];
+      let correctCaps = [...this.driver.ds.commonCaps];
+      if (staticInfo && (!staticInfo.cpuMaxFreq || staticInfo.cpuMaxFreq.length === 0)) {
+        this.log(`CPU scaling not supported on ${this.getName()}, hiding capability.`);
+        correctCaps = correctCaps.filter((cap) => cap !== 'measure_cpu_scaling');
+      }
       if (this.settings?.isDhcpServer) correctCaps.push(...this.driver.ds.dhcpCaps);
       if (this.settings?.isInternetRouter) correctCaps.push(...this.driver.ds.routerCaps);
       if (this.settings?.isAp) correctCaps.push(...this.driver.ds.wifiCaps24);

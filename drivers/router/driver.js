@@ -41,7 +41,7 @@ module.exports = class MyDriver extends Homey.Driver {
 
   async onInit() {
     this.ds = {
-      commonCaps, dhcpCaps, routerCaps, wifiCaps24, wifiCaps5,
+      commonCaps, dhcpCaps, routerCaps, trafficRefreshCaps, wifiCaps24, wifiCaps5,
     };
     this.flowQueue = [];
     this.isProcessingFlows = false;
