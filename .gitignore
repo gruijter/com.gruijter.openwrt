@@ -4,3 +4,6 @@
 /.vscode/
 zzz*
 /test.js
+.claude/
+.github/
+AGENTS.md

@@ -2,3 +2,6 @@
 zzz_*
 /test.js
 
+.claude
+.github
+AGENTS.md
