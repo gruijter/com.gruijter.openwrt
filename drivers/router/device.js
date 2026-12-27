@@ -26,6 +26,7 @@ const migrateCapabilities = require('../../lib/migrateCapabilities');
 
 const SYS_INFO_INTERVAL = 60 * 60 * 1000;
 const STORE_INTERVAL = 15 * 60 * 1000;
+const STORE_CHANGE_INTERVAL = 60 * 1000;
 const INSTALL_RETRY_INTERVAL = 7 * 24 * 60 * 60 * 1000;
 const SYS_INFO_KEYS = ['name', 'firmwareVersion', 'luciVersion', 'model', 'architecture', 'totalMemoryMB'];
 const ROLE_KEYS = ['isInternetRouter', 'isDhcpServer', 'isFirewall', 'isAp'];
@@ -85,13 +86,17 @@ class RouterDevice extends Device {
     return installed;
   }
 
+  async storeKnownDevices() {
+    this.lastStoreTm = Date.now();
+    if (!this.knownDevices || Object.keys(this.knownDevices).length === 0) return;
+    this.storedPresence = this.presence;
+    await this.setStoreValue('knownDevices', this.knownDevices);
+  }
+
   async onUninit() {
     this.log('Device unInit', this.getName());
     await this.stopPolling();
-    if (this.knownDevices && Object.keys(this.knownDevices).length > 0) {
-      this.log(`${this.getName()} storing known devices to storage`);
-      await this.setStoreValue('knownDevices', this.knownDevices);
-    }
+    await this.storeKnownDevices();
     await this.destroyListeners();
   }
 
@@ -100,7 +105,7 @@ class RouterDevice extends Device {
   }
 
   async onSettings({ oldSettings, newSettings, changedKeys }) {
-    this.log(`${this.getName()} settings where changed`, newSettings);
+    this.log(`${this.getName()} settings where changed`, changedKeys);
     this.restartDevice(3 * 1000).catch(this.error);
     return 'Device will restart';
   }
@@ -139,10 +144,7 @@ class RouterDevice extends Device {
       if (this.restarting) return;
       this.restarting = true;
       await this.stopPolling();
-      if (this.knownDevices && Object.keys(this.knownDevices).length > 0) {
-        this.log(`${this.getName()} storing known devices to storage`);
-        await this.setStoreValue('knownDevices', this.knownDevices);
-      }
+      await this.storeKnownDevices();
       const dly = delay || 2000;
       this.log(`Device will restart in ${dly / 1000} seconds`);
       await this.wait(dly);
@@ -171,13 +173,8 @@ class RouterDevice extends Device {
       }
       this.busy = true;
       this.skipCounter = 0;
-      if (now - this.lastStoreTm > STORE_INTERVAL) {
-        this.lastStoreTm = now;
-        if (this.knownDevices && Object.keys(this.knownDevices).length > 0) {
-          this.log(`${this.getName()} storing known devices to storage`);
-          await this.setStoreValue('knownDevices', this.knownDevices);
-        }
-      }
+      const storeInterval = this.presence === this.storedPresence ? STORE_INTERVAL : STORE_CHANGE_INTERVAL;
+      if (now - this.lastStoreTm > storeInterval) await this.storeKnownDevices();
       if (now - this.lastSysInfoTm > SYS_INFO_INTERVAL) {
         const sysInfo = await this.router.getStaticRouterInfo();
         this.lastSysInfoTm = now;
@@ -438,6 +435,7 @@ class RouterDevice extends Device {
     if (this.onKnownDevicesChanged) return;
     this.onKnownDevicesChanged = (knownDevices) => {
       this.knownDevices = Object.fromEntries(knownDevices.map((d) => [d.mac, d]));
+      this.presence = knownDevices.map((d) => `${d.mac}${d.connected}`).sort().join();
     };
     this.driver.on('knownDevices', this.onKnownDevicesChanged);
     this.log(`${this.getName()} ready setting up listeners`);
