@@ -13,6 +13,9 @@
     "invalidKey": "Ugyldig SSH-nøkkel eller passordfrase.",
     "hostKeyChanged": "Identiteten til denne ruteren er endret. Hvis du har tilbakestilt eller byttet den, godta det i innstillingene."
   },
+  "settings": {
+    "restart": "Ruteren kobler til på nytt med de nye innstillingene."
+  },
   "pair": {
     "connect": "Koble til",
     "title": "SSH-tilkoblingsinnstillinger",

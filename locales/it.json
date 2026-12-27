@@ -13,6 +13,9 @@
     "invalidKey": "Chiave SSH o passphrase non valida.",
     "hostKeyChanged": "L'identità di questo router è cambiata. Se lo hai ripristinato o sostituito, accettalo nelle impostazioni."
   },
+  "settings": {
+    "restart": "Il router si riconnette con le nuove impostazioni."
+  },
   "pair": {
     "connect": "Connetti",
     "title": "Impostazioni connessione SSH",

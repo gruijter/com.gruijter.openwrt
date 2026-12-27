@@ -7,6 +7,7 @@ const path = require('path');
 const { advance } = require('../helpers');
 const RouterDriver = require('../../drivers/router/driver');
 const RouterDevice = require('../../drivers/router/device');
+const TrackedDevice = require('../../drivers/device/device');
 const migrateCapabilities = require('../../lib/migrateCapabilities');
 const manifest = require('../../app.json');
 
@@ -156,6 +157,7 @@ test('router tiles follow the roles and have a title', () => {
     isAp: true, isDhcpServer: true, isInternetRouter: true, has6GHz: true, supportsCpuScaling: true,
   });
   assert.ok(all.includes('alarm_connectivity') && all.some((cap) => cap.endsWith('_6')));
+  assert.ok(tiles({ isInternetRouter: true }).includes('measure_attached_devices'));
   const { capabilitiesOptions } = manifest.drivers.find(({ id }) => id === 'router');
   assert.deepStrictEqual(all.filter((cap) => cap.includes('.') && !capabilitiesOptions[cap]?.title), []);
 });
@@ -171,7 +173,7 @@ test('router speed is in Mbit/s, without a spike after a WAN failover', () => {
 test('changing settings does not log the password', async () => {
   const lines = [];
   const device = Object.assign(new RouterDevice(), {
-    log: (...args) => lines.push(args), error: () => {}, getName: () => 'test', restartDevice: async () => {},
+    log: (...args) => lines.push(args), error: () => {}, getName: () => 'test', restartDevice: async () => {}, homey: { __: (key) => key },
   });
   await device.onSettings({ oldSettings: {}, newSettings: { password: 'secret' }, changedKeys: ['password'] });
   assert.ok(!JSON.stringify(lines).includes('secret'));
@@ -189,4 +191,187 @@ test('every error code has a text in every language', () => {
     const { errors } = JSON.parse(read(`locales/${language}.json`));
     for (const code of codes) assert.ok(errors[code], `${language}: ${code}`);
   }
+});
+
+test('every text is translated into every language', () => {
+  const languages = Object.keys(manifest.description).sort();
+  const missing = [];
+  const walk = (value, name) => {
+    if (!value || typeof value !== 'object') return;
+    // Only `en`: a unit or name that is the same everywhere
+    if (typeof value.en === 'string' && Object.keys(value).length > 1) {
+      missing.push(...languages.filter((language) => typeof value[language] !== 'string').map((language) => `${name} ${language}`));
+    }
+    Object.entries(value).forEach(([key, child]) => walk(child, `${name}.${key}`));
+  };
+  walk(manifest, 'app');
+  const keys = (language) => {
+    const locale = JSON.parse(fs.readFileSync(path.join(__dirname, `../../locales/${language}.json`), 'utf8'));
+    return Object.entries(locale).flatMap(([group, texts]) => Object.keys(texts).map((key) => `${group}.${key}`)).sort();
+  };
+  languages.forEach((language) => assert.deepStrictEqual(keys(language), keys('en'), language));
+  assert.strictEqual(languages.length, 13);
+  assert.deepStrictEqual(missing, []);
+});
+
+const PRIMARY = '02:00:00:00:00:01';
+const ALIAS = '02:00:00:00:00:02';
+
+const trackedDevice = ({ values = {}, settings = {}, fail = false } = {}) => {
+  const commands = [];
+  const listeners = {};
+  const router = {
+    getData: () => ({ id: 'main' }),
+    getName: () => 'main',
+    getSettings: () => ({ isInternetRouter: true, isFirewall: true }),
+    setDevice: async (args) => {
+      if (fail) throw Error('failed');
+      commands.push(args);
+    },
+  };
+  const driver = Object.assign(new RouterDriver(), { getDevices: () => [router] });
+  const device = Object.assign(new TrackedDevice(), {
+    homey: { drivers: { getDriver: () => driver }, __: (key) => key, setTimeout: (callback) => callback() },
+    log: () => {},
+    error: (error) => {
+      throw error;
+    },
+    getData: () => ({ id: PRIMARY }),
+    getSettings: () => settings,
+    hasCapability: () => true,
+    getCapabilityValue: (cap) => values[cap],
+    setCapabilityValue: async (cap, value) => {
+      values[cap] = value;
+    },
+    registerCapabilityListener: (cap, listener) => {
+      listeners[cap] = listener;
+    },
+  });
+  device.registerCapabilityListeners();
+  return {
+    device, values, commands, listeners,
+  };
+};
+
+test('block buttons follow the requested value, for all MAC addresses', async () => {
+  const { values, commands, listeners } = trackedDevice({
+    values: { 'onoff.block_wan': true }, settings: { alias1: ' 02-00-00-00-00-02 ', alias2: 'unknown' },
+  });
+  await listeners['onoff.block_wan'](true);
+  await listeners['onoff.block_lan'](false);
+  assert.deepStrictEqual(commands, [
+    { mac: [PRIMARY, ALIAS], state: 'block', blockType: 'wan' },
+    { mac: [PRIMARY, ALIAS], state: 'allow', blockType: 'lan' },
+  ]);
+  assert.deepStrictEqual(values, { 'onoff.block_wan': true, 'onoff.block_lan': false });
+});
+
+test('a block button returns to its state if the router fails', async () => {
+  const { values, listeners } = trackedDevice({ values: { 'onoff.block_wan': false }, fail: true });
+  await assert.rejects(listeners['onoff.block_wan'](true));
+  assert.strictEqual(values['onoff.block_wan'], false);
+});
+
+test('switching presence does not fail and keeps the real state', async () => {
+  const { values, listeners } = trackedDevice({ values: { device_connected: true, onoff: true } });
+  await listeners.onoff(false);
+  assert.strictEqual(values.onoff, true);
+});
+
+test('a device with two MAC addresses shows the values of the connected one', () => {
+  const { device } = trackedDevice();
+  const wifi = {
+    mac: PRIMARY,
+    connected: true,
+    connectedVia: 'wifi',
+    linkSpeed: 72,
+    wifi: { signal: -50 },
+    blockStatus: 'wan',
+    lastSeen: 2,
+    deviceTimestamp: 2,
+    traffic: { rxBytes: 10, txBytes: 1, connections: { total: 3 } },
+  };
+  const cable = {
+    mac: ALIAS, connected: false, linkSpeed: 1000, blockStatus: 'none', lastSeen: 1, deviceTimestamp: 9, traffic: { rxBytes: 5, txBytes: 1, connections: { total: 8 } },
+  };
+  const merged = device.mergeDeviceData([cable, wifi]);
+  assert.deepStrictEqual([merged.mac, merged.connected, merged.linkSpeed, merged.wifi.signal, merged.deviceTimestamp], [PRIMARY, true, 72, -50, 2]);
+  assert.deepStrictEqual(merged.traffic, { rxBytes: 15, txBytes: 2, connections: { total: 3 } });
+  assert.strictEqual(merged.blockStatus, 'none');
+  assert.strictEqual(device.mergeDeviceData([wifi, { ...cable, blockStatus: 'all' }]).blockStatus, 'wan');
+  assert.strictEqual(device.mergeDeviceData([wifi, { ...cable, blockStatus: undefined }]).blockStatus, undefined);
+});
+
+test('device speed: no jump after a forced refresh or when the clock goes back', async () => {
+  const { device, values } = trackedDevice();
+  const poll = async (seconds, rxBytes) => {
+    await device.updateHomeyDeviceState({ connected: true, deviceTimestamp: 1e9 + seconds * 1000, traffic: { rxBytes, txBytes: 0 } });
+    return values.measure_download_speed;
+  };
+  await poll(0, 0);
+  assert.strictEqual(await poll(30, 30e6), 8);
+  assert.strictEqual(await poll(35, 30e6), 8);
+  assert.strictEqual(await poll(36, 60e6), 8);
+  assert.strictEqual(await poll(60, 60e6), 8);
+  assert.strictEqual(await poll(90, 60e6), 8);
+  assert.strictEqual(await poll(-3600, 60e6), 8);
+  assert.strictEqual(await poll(-3570, 90e6), 8);
+  assert.strictEqual(await poll(-3540, 90e6), 8);
+  assert.strictEqual(await poll(-3510, 90e6), 0);
+  assert.strictEqual(values.ip_address, null);
+});
+
+test('router tiles combine two radios in one band', async () => {
+  const values = {};
+  const device = Object.assign(new RouterDevice(), {
+    log: () => {},
+    error: (error) => {
+      throw error;
+    },
+    routerStatsHistory: [],
+    hasCapability: () => true,
+    setCapabilityValue: async (cap, value) => {
+      values[cap] = value;
+    },
+  });
+  const radio = (frequency, clientCount, bitrate, noise) => ({
+    radio: `radio${frequency}`, frequency, clientCount, bitrate, noise, interfaces: [],
+  });
+  await device.updateHomeyDeviceState({
+    timestamp: 1000, totalClientCount: 0, wifi: [radio(5180, 3, 100000, -90), radio(5500, 12, 300000, -100), radio(2412, 0, 50000, -80)],
+  });
+  assert.deepStrictEqual(['measure_attached_devices.wifi_5', 'measure_data_rate.5', 'measure_signal_strength.noise_5'].map((cap) => values[cap]), [15, 200, -95]);
+  assert.deepStrictEqual([values['measure_data_rate.2_4'], values.measure_attached_devices], [50, 0]);
+});
+
+test('block status comes from the router that blocks, and is kept until it has reported', async () => {
+  const [ap, main] = [routerDevice('ap', { isFirewall: true }), routerDevice('main', { isInternetRouter: true, isFirewall: true })];
+  const driver = createDriver([ap, main], () => {});
+  const client = () => [{
+    mac: 'AA:00:00:00:00:10', name: 'tv', ip: '10.0.0.4', connectedVia: 'port', lastSeen: Date.now(),
+  }];
+  driver.knownDevices = [{ ...client()[0], connected: true, blockStatus: 'wan' }];
+  const status = async (router, blockedMacs) => {
+    await driver.aggregateAttachedDevices(router, { blockedMacs }, client());
+    return driver.knownDevices.find(({ mac }) => mac === 'AA:00:00:00:00:10').blockStatus;
+  };
+  assert.strictEqual(await status(ap, new Map()), 'wan');
+  assert.strictEqual(await status(main, new Map()), 'none');
+  driver.updateBlockedMacs('main', ['AA:00:00:00:00:10'], 'block', 'all');
+  assert.strictEqual(await status(ap, new Map()), 'all');
+  driver.updateBlockedMacs('main', ['AA:00:00:00:00:10'], 'allow');
+  assert.strictEqual(await status(ap, new Map()), 'lan');
+  advance(3600);
+});
+
+test('after a start, the newest stored copy of a device counts', async () => {
+  const stored = (lastSeen, connected) => ({ getStoreValue: async () => ({ x: { mac: 'AA:11', lastSeen, connected } }) });
+  const start = async (...routers) => {
+    const driver = Object.assign(new RouterDriver(), { getDevices: () => routers, log: () => {} });
+    await driver.onInit();
+    return driver.knownDevices.map(({ lastSeen, connected }) => `${lastSeen} ${connected}`);
+  };
+  assert.deepStrictEqual(await start(stored(200, false), stored(100, true)), ['200 false']);
+  assert.deepStrictEqual(await start(stored(100, true), stored(200, false)), ['200 false']);
+  assert.deepStrictEqual(await start(stored(100, false), stored(100, true)), ['100 false']);
 });

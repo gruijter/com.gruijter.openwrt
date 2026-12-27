@@ -96,7 +96,8 @@ class RouterDevice extends Device {
 
   async storeKnownDevices() {
     this.lastStoreTm = Date.now();
-    if (!this.knownDevices || Object.keys(this.knownDevices).length === 0) return;
+    if (!this.knownDevices || Object.keys(this.knownDevices).length === 0 || this.knownDevices === this.storedDevices) return;
+    this.storedDevices = this.knownDevices;
     this.storedPresence = this.presence;
     await this.setStoreValue('knownDevices', this.knownDevices);
   }
@@ -119,7 +120,7 @@ class RouterDevice extends Device {
       for (const name of ['luci-app-nlbwmon', 'etherwake']) await this.unsetStoreValue(`install_${name}`);
     }
     this.restartDevice(3 * 1000).catch(this.error);
-    return 'Device will restart';
+    return this.homey.__('settings.restart');
   }
 
   async onDeleted() {
@@ -218,9 +219,7 @@ class RouterDevice extends Device {
   calculateSpeed(newstats, oldstats) {
     try {
       if (!oldstats) return {};
-      const t1 = newstats?.timestamp || (newstats?.localtime ? newstats.localtime.getTime() : 0);
-      const t2 = oldstats?.timestamp || (oldstats?.localtime ? oldstats.localtime.getTime() : 0);
-      const deltaTime = t1 - t2;
+      const deltaTime = newstats.timestamp - oldstats.timestamp;
       if (deltaTime <= 0) return {};
       // Other counters after a WAN failover
       if (newstats?.wan?.interface !== oldstats?.wan?.interface) return {};
@@ -252,7 +251,7 @@ class RouterDevice extends Device {
   }
 
   parseUptime(uptime) {
-    if (!uptime) return '';
+    if (!uptime) return null;
     const d = Math.floor(uptime / (3600 * 24));
     const h = Math.floor((uptime % (3600 * 24)) / 3600);
     const m = Math.floor((uptime % 3600) / 60);
@@ -278,10 +277,9 @@ class RouterDevice extends Device {
 
   async updateHomeyDeviceState(routerInfo) {
     try {
-      const now = routerInfo.timestamp || (routerInfo.localtime ? routerInfo.localtime.getTime() : Date.now());
+      const now = routerInfo.timestamp;
       const currentStat = {
         timestamp: routerInfo.timestamp,
-        localtime: routerInfo.localtime,
         wan: { stats: routerInfo.wan?.stats, interface: routerInfo.wan?.interface },
       };
       this.routerStatsHistory.push(currentStat);
@@ -289,8 +287,7 @@ class RouterDevice extends Device {
       let oldStat = null;
       for (let i = this.routerStatsHistory.length - 2; i >= 0; i--) {
         const stat = this.routerStatsHistory[i];
-        const statTime = stat.timestamp || (stat.localtime ? stat.localtime.getTime() : 0);
-        if (now - statTime >= 30000) {
+        if (now - stat.timestamp >= 30000) {
           oldStat = stat;
           break;
         }
@@ -300,16 +297,13 @@ class RouterDevice extends Device {
         oldStat = this.routerStatsHistory[0];
       }
 
-      this.routerStatsHistory = this.routerStatsHistory.filter((s) => {
-        const t = s.timestamp || (s.localtime ? s.localtime.getTime() : 0);
-        return now - t < 60000;
-      });
+      this.routerStatsHistory = this.routerStatsHistory.filter(({ timestamp }) => timestamp <= now && now - timestamp < 60000);
 
       if (routerInfo.wifi) {
         const interfaces = [];
         const radios = [];
         for (const radio of routerInfo.wifi) {
-          let band = 'Unknown';
+          let band = radio.band || 'Unknown';
           if (radio.frequency) {
             if (radio.frequency < 3000) band = '2.4GHz';
             else if (radio.frequency < 5925) band = '5GHz';
@@ -344,7 +338,7 @@ class RouterDevice extends Device {
         measure_mem_utilization: routerInfo?.memory?.usage || 0,
       };
       const dhcpStates = {
-        measure_attached_devices: routerInfo.totalClientCount || null,
+        measure_attached_devices: routerInfo.totalClientCount ?? null,
       };
       const speeds = this.calculateSpeed(routerInfo, oldStat);
       const routerStates = {
@@ -354,13 +348,19 @@ class RouterDevice extends Device {
         measure_packet_errors: speeds.wanErrorRate || 0,
       };
       const wifiStates = (suffix, min, max) => {
-        const radio = routerInfo.wifi.find((wifi) => wifi.frequency >= min && wifi.frequency < max);
+        // A tri-band router has two radios in one band
+        const radios = routerInfo.wifi.filter((wifi) => wifi.frequency >= min && wifi.frequency < max);
+        const inUse = radios.filter((radio) => radio.clientCount > 0);
+        const average = (key) => {
+          const values = (inUse.length > 0 ? inUse : radios).map((radio) => radio[key]).filter((value) => typeof value === 'number');
+          return values.length > 0 ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null;
+        };
         return {
-          [`measure_attached_devices.wifi_${suffix}`]: radio?.clientCount || 0,
-          [`measure_data_rate.${suffix}`]: (radio?.bitrate || 0) / 1000,
-          [`measure_signal_strength.tx_${suffix}`]: radio?.txPower ?? null,
-          [`measure_signal_strength.noise_${suffix}`]: radio?.noise ?? null,
-          [`measure_signal_strength.snr_${suffix}`]: radio?.snr ?? null,
+          [`measure_attached_devices.wifi_${suffix}`]: radios.reduce((sum, radio) => sum + (radio.clientCount || 0), 0),
+          [`measure_data_rate.${suffix}`]: (average('bitrate') || 0) / 1000,
+          [`measure_signal_strength.tx_${suffix}`]: average('txPower'),
+          [`measure_signal_strength.noise_${suffix}`]: average('noise'),
+          [`measure_signal_strength.snr_${suffix}`]: average('snr'),
         };
       };
       const capabilityStates = {
@@ -426,11 +426,14 @@ class RouterDevice extends Device {
     return this.runCommand(`setRadio ${radio} to ${enabled} by ${source}`, (router) => router.setRadioState(radio, enabled));
   }
 
-  /** @param {object} args - mac, state ('block' or 'allow') and blockType ('wan', 'lan' or 'all'). */
+  /** @param {object} args - mac (one or more), state ('block' or 'allow') and blockType ('wan', 'lan' or 'all'). */
   async setDevice(args, source) {
-    const mac = args.mac?.name || args.mac;
+    const macs = [args.mac].flat().map((mac) => mac?.name || mac);
     const { state, blockType } = args;
-    return this.runCommand(`setDevice ${mac} to ${state} (${blockType || 'wan'}) by ${source}`, (router) => router.setDevice(mac, state, blockType));
+    return this.runCommand(`setDevice ${macs.join()} to ${state} (${blockType || 'wan'}) by ${source}`, async (router) => {
+      await router.setDevice(macs, state, blockType);
+      this.driver.updateBlockedMacs(this.getData().id, macs, state, blockType);
+    });
   }
 
   async handleFlowCondition({ condition, args }) {

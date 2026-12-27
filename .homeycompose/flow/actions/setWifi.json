@@ -11,7 +11,8 @@
     "da": "Aktiver eller deaktiver wifi",
     "pl": "Włącz lub wyłącz wifi",
     "ru": "Включить или выключить wifi",
-    "ko": "Wi-Fi 활성화 또는 비활성화"
+    "ko": "Wi-Fi 활성화 또는 비활성화",
+    "ar": "تشغيل أو إيقاف WiFi"
   },
   "titleFormatted": {
     "en": "Turn [[ssid]] [[enabled]]",

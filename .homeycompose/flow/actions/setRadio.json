@@ -11,7 +11,8 @@
     "da": "Aktiver eller deaktiver wifi-radio",
     "pl": "Włącz lub wyłącz radio wifi",
     "ru": "Включить или выключить радио wifi",
-    "ko": "Wi-Fi 라디오 활성화 또는 비활성화"
+    "ko": "Wi-Fi 라디오 활성화 또는 비활성화",
+    "ar": "تشغيل أو إيقاف راديو WiFi"
   },
   "titleFormatted": {
     "en": "Turn [[radio]] [[enabled]]",

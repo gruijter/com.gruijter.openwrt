@@ -4,6 +4,10 @@ const Homey = require('homey');
 const Router = require('../../lib/openwrt');
 const migrateCapabilities = require('../../lib/migrateCapabilities');
 
+// nlbwmon refreshes its counters every 30s
+const MIN_SPEED_INTERVAL = 25 * 1000;
+const MAX_UNCHANGED_INTERVAL = 45 * 1000;
+
 module.exports = class MyDevice extends Homey.Device {
 
   async onInit() {
@@ -64,17 +68,19 @@ module.exports = class MyDevice extends Homey.Device {
     }
   }
 
-  /** @returns {object} Speeds in Mbit/s. */
+  /** @returns {object|null} Speeds in Mbit/s, or null if the counters may not have been refreshed yet. */
   calculateSpeed(newstats, oldstats) {
     try {
       if (!oldstats) return null;
       const deltaTime = newstats.deviceTimestamp - oldstats.deviceTimestamp;
-      if (!deltaTime || deltaTime < 1000) return null;
+      if (!deltaTime || deltaTime < MIN_SPEED_INTERVAL) return null;
 
       const newRx = newstats?.traffic?.rxBytes || 0;
       const oldRx = oldstats?.traffic?.rxBytes || 0;
       const newTx = newstats?.traffic?.txBytes || 0;
       const oldTx = oldstats?.traffic?.txBytes || 0;
+
+      if (newRx === oldRx && newTx === oldTx && deltaTime < MAX_UNCHANGED_INTERVAL) return null;
 
       let wanDs = Math.round(((8 * (newRx - oldRx)) / deltaTime)) / 1000;
       let wanUs = Math.round(((8 * (newTx - oldTx)) / deltaTime)) / 1000;
@@ -104,7 +110,8 @@ module.exports = class MyDevice extends Homey.Device {
     try {
       if (deviceInfo.routerId) this.routerId = deviceInfo.routerId;
       const hasTraffic = deviceInfo.deviceTimestamp && typeof deviceInfo.traffic?.rxBytes === 'number';
-      if (hasTraffic && !this.lastSpeedStats) this.lastSpeedStats = { ...deviceInfo };
+      const isFirst = !this.lastSpeedStats || deviceInfo.deviceTimestamp < this.lastSpeedStats.deviceTimestamp;
+      if (hasTraffic && isFirst) this.lastSpeedStats = { ...deviceInfo };
       const speeds = hasTraffic ? this.calculateSpeed(deviceInfo, this.lastSpeedStats) : null;
 
       const isConnected = deviceInfo.connected || false;
@@ -146,28 +153,29 @@ module.exports = class MyDevice extends Homey.Device {
 
       const isActive = now < this.activityExpiry;
 
-      const blockStatus = deviceInfo.blockStatus || 'none';
+      const { blockStatus } = deviceInfo;
+      const isBlocked = (type) => (blockStatus ? blockStatus === type || blockStatus === 'all' : undefined);
 
       const capabilityStates = {
         device_connected: isConnected,
-        ip_address: isConnected ? (deviceInfo.ip || '') : '',
-        name_in_router: deviceInfo.name || '',
-        router_name: isConnected ? (deviceInfo.routerName || '') : '',
-        port: isConnected ? (deviceInfo.port || '') : '',
-        measure_link_speed: isConnected ? (parseInt(deviceInfo.linkSpeed, 10) || 0) : null,
-        firewall_zone: isConnected ? (deviceInfo.firewallZone || '') : '',
+        ip_address: (isConnected && deviceInfo.ip) || null,
+        name_in_router: deviceInfo.name || null,
+        router_name: (isConnected && deviceInfo.routerName) || null,
+        port: (isConnected && deviceInfo.port) || null,
+        measure_link_speed: (isConnected && parseInt(deviceInfo.linkSpeed, 10)) || null,
+        firewall_zone: (isConnected && deviceInfo.firewallZone) || null,
         measure_connections: isConnected ? (deviceInfo?.traffic?.connections?.total || 0) : null,
         measure_signal_strength: (isConnected && isWifi) ? (deviceInfo?.wifi?.signal ?? null) : null,
-        'measure_signal_strength.snr': (isConnected && isWifi) ? deviceInfo?.wifi?.snr : null,
+        'measure_signal_strength.snr': (isConnected && isWifi) ? (deviceInfo?.wifi?.snr ?? null) : null,
         measure_upload_speed: isConnected ? nextWanUp : null,
         measure_download_speed: isConnected ? nextWanDown : null,
         onoff: isConnected,
-        'measure_frequency.width': (isConnected && isWifi) ? (deviceInfo?.wifi?.rxChannelWidth || 0) : null,
+        'measure_frequency.width': (isConnected && isWifi && deviceInfo?.wifi?.rxChannelWidth) || null,
         measure_mcs_index: (isConnected && isWifi) ? (deviceInfo?.wifi?.rxMcs ?? null) : null,
         active_online: isActive,
-        'measure_frequency.band': (isConnected && isWifi) ? band : null,
-        'onoff.block_wan': blockStatus === 'wan' || blockStatus === 'all',
-        'onoff.block_lan': blockStatus === 'lan' || blockStatus === 'all',
+        'measure_frequency.band': (isConnected && isWifi && band) || null,
+        'onoff.block_wan': isBlocked('wan'),
+        'onoff.block_lan': isBlocked('lan'),
       };
 
       Object.entries(capabilityStates).forEach((entry) => {
@@ -179,13 +187,11 @@ module.exports = class MyDevice extends Homey.Device {
   }
 
   getMonitoredMacs(settings = this.getSettings()) {
-    const mac = this.getData().id;
-    const macs = new Set([mac]);
-    if (settings.alias1) macs.add(settings.alias1.trim().toUpperCase());
-    if (settings.alias2) macs.add(settings.alias2.trim().toUpperCase());
-    if (settings.alias3) macs.add(settings.alias3.trim().toUpperCase());
-    if (settings.alias4) macs.add(settings.alias4.trim().toUpperCase());
-    return macs;
+    const aliases = [settings.alias1, settings.alias2, settings.alias3, settings.alias4]
+      .map((alias) => (alias || '').replace(/[^0-9a-fA-F]/g, '').toUpperCase())
+      .filter((alias) => alias.length === 12)
+      .map((alias) => alias.match(/../g).join(':'));
+    return new Set([this.getData().id, ...aliases]);
   }
 
   findDevices(knownDevices, macs) {
@@ -200,52 +206,32 @@ module.exports = class MyDevice extends Homey.Device {
   }
 
   mergeDeviceData(foundDevices) {
-    const merged = { ...foundDevices[0] };
-    merged.connected = false;
-    merged.traffic = { rxBytes: null, txBytes: null, connections: { total: 0 } };
-    let maxLinkSpeed = 0;
-    let maxLastSeen = 0;
-    let maxDeviceTimestamp = 0;
+    const connected = foundDevices.filter((d) => d.connected);
+    const live = connected.length > 0 ? connected : foundDevices;
+    const sum = (values) => {
+      const numbers = values.filter((value) => typeof value === 'number');
+      return numbers.length > 0 ? numbers.reduce((total, value) => total + value, 0) : null;
+    };
+    const max = (values) => Math.max(0, ...values.map((value) => parseInt(value, 10) || 0));
+    const isBlocked = (type) => foundDevices.every(({ blockStatus }) => blockStatus === type || blockStatus === 'all');
 
-    for (const d of foundDevices) {
-      if (d.connected) merged.connected = true;
-      if (d.lastSeen > maxLastSeen) maxLastSeen = d.lastSeen;
-      if (d.deviceTimestamp && d.deviceTimestamp > maxDeviceTimestamp) maxDeviceTimestamp = d.deviceTimestamp;
-
-      if (d.traffic) {
-        if (typeof d.traffic.rxBytes === 'number') merged.traffic.rxBytes = (merged.traffic.rxBytes || 0) + d.traffic.rxBytes;
-        if (typeof d.traffic.txBytes === 'number') merged.traffic.txBytes = (merged.traffic.txBytes || 0) + d.traffic.txBytes;
-        if (d.traffic.connections) {
-          merged.traffic.connections.total += (d.traffic.connections.total || 0);
-        }
-      }
-
-      const speed = parseInt(d.linkSpeed, 10) || 0;
-      if (speed > maxLinkSpeed) maxLinkSpeed = speed;
-    }
-
-    merged.lastSeen = maxLastSeen;
-    merged.deviceTimestamp = maxDeviceTimestamp;
-    merged.linkSpeed = maxLinkSpeed;
-
-    if (!merged.wifi) {
-      const wifiDev = foundDevices.find((d) => d.wifi);
-      if (wifiDev) {
-        merged.wifi = wifiDev.wifi;
-      }
-    }
-
-    if (!merged.firewallZone) {
-      const fwDev = foundDevices.find((d) => d.firewallZone);
-      if (fwDev) {
-        merged.firewallZone = fwDev.firewallZone;
-      }
-    }
-
-    if (!merged.blockStatus) {
-      const d = foundDevices.find((dev) => dev.blockStatus);
-      if (d) merged.blockStatus = d.blockStatus;
-    }
+    const merged = {
+      ...live[0],
+      connected: connected.length > 0,
+      lastSeen: max(foundDevices.map((d) => d.lastSeen)),
+      deviceTimestamp: max(live.map((d) => d.deviceTimestamp)),
+      linkSpeed: max(live.map((d) => d.linkSpeed)),
+      wifi: live.find((d) => d.wifi)?.wifi,
+      firewallZone: live.find((d) => d.firewallZone)?.firewallZone,
+      traffic: {
+        // Counters only go up, so an offline MAC has to stay included
+        rxBytes: sum(foundDevices.map((d) => d.traffic?.rxBytes)),
+        txBytes: sum(foundDevices.map((d) => d.traffic?.txBytes)),
+        connections: { total: sum(live.map((d) => d.traffic?.connections?.total)) || 0 },
+      },
+    };
+    if (foundDevices.some((d) => !d.blockStatus)) merged.blockStatus = undefined;
+    else merged.blockStatus = (isBlocked('all') && 'all') || (isBlocked('wan') && 'wan') || (isBlocked('lan') && 'lan') || 'none';
     return merged;
   }
 
@@ -290,25 +276,25 @@ module.exports = class MyDevice extends Homey.Device {
 
   registerCapabilityListeners() {
     if (this.capabilityListenersRegistered) return;
-    this.registerCapabilityListener('onoff.block_wan', async () => {
-      await this.toggleBlock('wan');
-    });
-    this.registerCapabilityListener('onoff.block_lan', async () => {
-      await this.toggleBlock('lan');
+    for (const type of ['wan', 'lan']) {
+      this.registerCapabilityListener(`onoff.block_${type}`, (value) => this.setBlocked(type, value));
+    }
+    // Presence cannot be switched, but "turn everything off" must not fail
+    this.registerCapabilityListener('onoff', async () => {
+      this.homey.setTimeout(() => {
+        this.setCapability('onoff', this.getCapabilityValue('device_connected')).catch(this.error);
+      }, 500);
     });
     this.capabilityListenersRegistered = true;
   }
 
-  async toggleBlock(type) {
+  async setBlocked(type, value) {
     const cap = `onoff.block_${type}`;
     const currentState = this.getCapabilityValue(cap);
-    const newState = currentState ? 'allow' : 'block';
 
     const routerDriver = this.homey.drivers.getDriver('router');
     const routers = routerDriver.getDevices();
-
-    const hasRoles = (...roles) => routers.find((d) => roles.every((role) => d.getSettings()[role]));
-    let routerDevice = hasRoles('isInternetRouter', 'isFirewall') || hasRoles('isInternetRouter') || hasRoles('isFirewall');
+    let routerDevice = routerDriver.getBlockingRouter();
 
     if (!routerDevice) {
       if (this.routerId) {
@@ -324,9 +310,9 @@ module.exports = class MyDevice extends Homey.Device {
 
     if (!routerDevice) throw new Error(this.homey.__('errors.routerNotFound'));
 
-    await this.setCapabilityValue(cap, !currentState);
+    await this.setCapabilityValue(cap, value);
     try {
-      await routerDevice.setDevice({ mac: this.getData().id, state: newState, blockType: type }, 'device');
+      await routerDevice.setDevice({ mac: [...this.getMonitoredMacs()], state: value ? 'block' : 'allow', blockType: type }, 'device');
     } catch (e) {
       await this.setCapabilityValue(cap, currentState);
       throw e;

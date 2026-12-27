@@ -13,6 +13,9 @@
     "invalidKey": "Ugyldig SSH-nøgle eller adgangssætning.",
     "hostKeyChanged": "Routerens identitet er ændret. Hvis du har nulstillet eller udskiftet den, skal du acceptere det i indstillingerne."
   },
+  "settings": {
+    "restart": "Routeren opretter forbindelse igen med de nye indstillinger."
+  },
   "pair": {
     "connect": "Forbind",
     "title": "SSH-forbindelsesindstillinger",

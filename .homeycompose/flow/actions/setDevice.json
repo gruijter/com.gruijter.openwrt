@@ -29,6 +29,21 @@
     "ko": "[[blockType]]에 대한 [[mac]]의 액세스를 [[state]]로 설정",
     "ar": "تعيين وصول [[mac]] لـ [[blockType]] إلى [[state]]"
   },
+  "hint": {
+    "en": "LAN blocks access to other networks, not to devices in the same network.",
+    "nl": "LAN blokkeert toegang tot andere netwerken, niet tot apparaten in hetzelfde netwerk.",
+    "da": "LAN blokerer adgang til andre netværk, ikke til enheder i samme netværk.",
+    "de": "LAN blockiert den Zugriff auf andere Netzwerke, nicht auf Geräte im selben Netzwerk.",
+    "es": "LAN bloquea el acceso a otras redes, no a dispositivos de la misma red.",
+    "fr": "LAN bloque l'accès aux autres réseaux, pas aux appareils du même réseau.",
+    "it": "LAN blocca l'accesso ad altre reti, non ai dispositivi della stessa rete.",
+    "no": "LAN blokkerer tilgang til andre nettverk, ikke til enheter i samme nettverk.",
+    "sv": "LAN blockerar åtkomst till andra nätverk, inte till enheter i samma nätverk.",
+    "pl": "LAN blokuje dostęp do innych sieci, a nie do urządzeń w tej samej sieci.",
+    "ru": "LAN блокирует доступ к другим сетям, но не к устройствам в той же сети.",
+    "ko": "LAN은 다른 네트워크에 대한 접근만 차단하며, 같은 네트워크의 장치는 차단하지 않습니다.",
+    "ar": "يحظر LAN الوصول إلى الشبكات الأخرى، وليس إلى الأجهزة في الشبكة نفسها."
+  },
   "args": [
     {
       "type": "device",

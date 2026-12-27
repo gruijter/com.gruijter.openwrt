@@ -13,6 +13,9 @@
     "invalidKey": "Ungültiger SSH-Schlüssel oder Passphrase.",
     "hostKeyChanged": "Die Identität dieses Routers hat sich geändert. Falls du ihn zurückgesetzt oder ersetzt hast, akzeptiere das in den Einstellungen."
   },
+  "settings": {
+    "restart": "Der Router verbindet sich mit den neuen Einstellungen neu."
+  },
   "pair": {
     "connect": "Verbinden",
     "title": "SSH-Verbindungseinstellungen",

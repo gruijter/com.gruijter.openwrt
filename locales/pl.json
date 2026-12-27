@@ -13,6 +13,9 @@
     "invalidKey": "Nieprawidłowy klucz SSH lub hasło klucza.",
     "hostKeyChanged": "Tożsamość tego routera się zmieniła. Jeśli go zresetowano lub wymieniono, zaakceptuj to w ustawieniach."
   },
+  "settings": {
+    "restart": "Router łączy się ponownie z nowymi ustawieniami."
+  },
   "pair": {
     "connect": "Połącz",
     "title": "Ustawienia połączenia SSH",

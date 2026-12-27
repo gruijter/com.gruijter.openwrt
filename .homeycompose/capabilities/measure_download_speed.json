@@ -19,6 +19,15 @@
   "setable": false,
   "units": {
     "en": "Mb/s",
+    "nl": "Mb/s",
+    "da": "Mb/s",
+    "de": "Mb/s",
+    "es": "Mb/s",
+    "fr": "Mb/s",
+    "it": "Mb/s",
+    "no": "Mb/s",
+    "sv": "Mb/s",
+    "pl": "Mb/s",
     "ru": "Мбит/с",
     "ko": "메가비트/초",
     "ar": "ميغابت/ث"

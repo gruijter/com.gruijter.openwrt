@@ -13,6 +13,9 @@
     "invalidKey": "Ogiltig SSH-nyckel eller lösenfras.",
     "hostKeyChanged": "Routerns identitet har ändrats. Om du har återställt eller bytt ut den, godkänn det i inställningarna."
   },
+  "settings": {
+    "restart": "Routern ansluter igen med de nya inställningarna."
+  },
   "pair": {
     "connect": "Anslut",
     "title": "SSH-anslutningsinställningar",

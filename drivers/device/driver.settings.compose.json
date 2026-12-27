@@ -294,19 +294,19 @@
           "ar": "ذاكرة التخزين المؤقت للأجهزة المعروفة (أيام)"
         },
         "hint": {
-          "en": "Time to keep known devices in cache. When offline for longer than this value, they will be detected as new unknown device on next connection.",
-          "nl": "Tijd om bekende apparaten in de cache te bewaren. Wanneer ze langer offline zijn dan deze waarde, worden ze bij de volgende verbinding gedetecteerd als nieuw onbekend apparaat.",
-          "da": "Tid til at beholde kendte enheder i cachen. Når de er offline i længere tid end denne værdi, vil de blive opdaget som en ny ukendt enhed ved næste forbindelse.",
-          "de": "Zeit, um bekannte Geräte im Cache zu halten. Wenn sie länger als dieser Wert offline sind, werden sie bei der nächsten Verbindung als neues unbekanntes Gerät erkannt.",
-          "es": "Tiempo para mantener los dispositivos conocidos en caché. Cuando estén desconectados por más tiempo que este valor, se detectarán como un nuevo dispositivo desconocido en la próxima conexión.",
-          "fr": "Temps de conservation des appareils connus en cache. Lorsqu'ils sont hors ligne plus longtemps que cette valeur, ils seront détectés comme un nouvel appareil inconnu à la prochaine connexion.",
-          "it": "Tempo per mantenere i dispositivi noti nella cache. Quando offline per un periodo superiore a questo valore, verranno rilevati come nuovo dispositivo sconosciuto alla connessione successiva.",
-          "no": "Tid for å beholde kjente enheter i hurtigbufferen. Når de er frakoblet lenger enn denne verdien, vil de bli oppdaget som en ny ukjent enhet ved neste tilkobling.",
-          "sv": "Tid att behålla kända enheter i cachen. När de är offline längre än detta värde kommer de att upptäckas som en ny okänd enhet vid nästa anslutning.",
-          "pl": "Czas przechowywania znanych urządzeń w pamięci podręcznej. Po upływie tego czasu w trybie offline, przy następnym połączeniu zostaną wykryte jako nowe nieznane urządzenie.",
-          "ru": "Время хранения известных устройств в кэше. Если устройство находится офлайн дольше этого значения, при следующем подключении оно будет обнаружено как новое неизвестное устройство.",
-          "ko": "알려진 장치를 캐시에 유지하는 시간입니다. 이 값보다 오래 오프라인 상태이면 다음 연결 시 새로운 알 수 없는 장치로 감지됩니다.",
-          "ar": "وقت الاحتفاظ بالأجهزة المعروفة في ذاكرة التخزين المؤقت. عند عدم الاتصال لفترة أطول من هذه القيمة، سيتم اكتشافها كجهاز جديد غير معروف عند الاتصال التالي."
+          "en": "A device that is offline longer counts as new when it returns.",
+          "nl": "Een apparaat dat langer offline is, telt bij terugkeer als nieuw.",
+          "da": "En enhed, der er offline længere, tæller som ny, når den vender tilbage.",
+          "de": "Ein Gerät, das länger offline ist, gilt bei der Rückkehr als neu.",
+          "es": "Un dispositivo que esté más tiempo sin conexión se considera nuevo al volver.",
+          "fr": "Un appareil hors ligne plus longtemps est considéré comme nouveau à son retour.",
+          "it": "Un dispositivo offline più a lungo viene considerato nuovo al ritorno.",
+          "no": "En enhet som er frakoblet lenger, regnes som ny når den kommer tilbake.",
+          "sv": "En enhet som är offline längre räknas som ny när den återkommer.",
+          "pl": "Urządzenie, które jest dłużej offline, po powrocie jest traktowane jako nowe.",
+          "ru": "Устройство, которое дольше не в сети, при возвращении считается новым.",
+          "ko": "이보다 오래 오프라인이면 다시 연결될 때 새 장치로 간주됩니다.",
+          "ar": "الجهاز الذي يبقى غير متصل لفترة أطول يُعتبر جديدًا عند عودته."
         },
         "attr": {
           "min": 1,

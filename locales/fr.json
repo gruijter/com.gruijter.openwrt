@@ -13,6 +13,9 @@
     "invalidKey": "Clé SSH ou phrase secrète non valide.",
     "hostKeyChanged": "L'identité de ce routeur a changé. Si vous l'avez réinitialisé ou remplacé, acceptez-le dans les paramètres."
   },
+  "settings": {
+    "restart": "Le routeur se reconnecte avec les nouveaux paramètres."
+  },
   "pair": {
     "connect": "Connecter",
     "title": "Paramètres de la connexion SSH",

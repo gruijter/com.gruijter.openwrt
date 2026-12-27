@@ -13,6 +13,9 @@
     "invalidKey": "Ongeldige SSH-sleutel of wachtwoordzin.",
     "hostKeyChanged": "De identiteit van deze router is veranderd. Heb je hem gereset of vervangen, accepteer dat dan in de instellingen."
   },
+  "settings": {
+    "restart": "De router maakt opnieuw verbinding met de nieuwe instellingen."
+  },
   "pair": {
     "connect": "Verbinden",
     "title": "SSH-verbindinginstellingen",

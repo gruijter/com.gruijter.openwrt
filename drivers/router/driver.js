@@ -57,12 +57,10 @@ module.exports = class MyDriver extends Homey.Driver {
         const knownDevices = await device.getStoreValue('knownDevices');
         if (knownDevices) {
           for (const d of Object.values(knownDevices)) {
-            if (d.mac) {
-              initialMacCache[d.mac] = {
-                ...d,
-                lastSeen: d.lastSeen || Date.now(),
-              };
-            }
+            // Every router stores all devices, and a router that failed has an old copy
+            const other = initialMacCache[d.mac];
+            const isNewer = !other || (d.lastSeen || 0) > other.lastSeen || (d.lastSeen === other.lastSeen && !d.connected);
+            if (d.mac && isNewer) initialMacCache[d.mac] = { ...d, lastSeen: d.lastSeen || 0 };
           }
         }
       } catch (e) {
@@ -70,6 +68,7 @@ module.exports = class MyDriver extends Homey.Driver {
       }
     }
 
+    for (const d of Object.values(initialMacCache)) d.lastSeen = d.lastSeen || Date.now();
     Router.setPersistentMacCache(initialMacCache);
     this.knownDevices = Object.values(initialMacCache);
 
@@ -80,11 +79,12 @@ module.exports = class MyDriver extends Homey.Driver {
     let deviceList = [];
 
     session.setHandler('pairSettings', async (data) => {
+      let router;
       try {
         const username = data.username === '' ? 'root' : data.username;
         const { password, host, privateKey } = data;
         const sshPort = Number(data.port) || 22;
-        const router = new Router({
+        router = new Router({
           host, sshPort, username, password, privateKey,
         });
         await router.login();
@@ -118,12 +118,13 @@ module.exports = class MyDriver extends Homey.Driver {
             isAp: !!routerInfo.isAp,
           },
         }];
-        await router.logout().catch(this.error);
         await session.showView('list_devices');
         return deviceList;
       } catch (error) {
         this.error(error);
         throw Error(this.translateError(error));
+      } finally {
+        if (router) await router.logout().catch(this.error);
       }
     });
 
@@ -149,11 +150,31 @@ module.exports = class MyDriver extends Homey.Driver {
   getCapabilityList(info) {
     return [
       ...commonCaps.filter((cap) => cap !== 'measure_cpu_scaling' || info.supportsCpuScaling),
-      ...(info.isDhcpServer ? dhcpCaps : []),
+      ...(info.isDhcpServer || info.isInternetRouter ? dhcpCaps : []),
       ...(info.isInternetRouter ? routerCaps : []),
       ...(info.isAp ? [...wifiCaps24, ...wifiCaps5] : []),
       ...(info.isAp && info.has6GHz ? wifiCaps6 : []),
     ];
+  }
+
+  /** @returns {Device|undefined} The router that blocks devices. */
+  getBlockingRouter() {
+    const routers = this.getDevices();
+    const hasRoles = (...roles) => routers.find((d) => roles.every((role) => d.getSettings()[role]));
+    return hasRoles('isInternetRouter', 'isFirewall') || hasRoles('isInternetRouter') || hasRoles('isFirewall');
+  }
+
+  /** Until the next poll of the router the other routers use this list. */
+  updateBlockedMacs(routerId, macs, state, blockType = 'wan') {
+    const list = this.blockedMacs.get(routerId);
+    if (!list) return;
+    for (const mac of macs) {
+      const macClean = mac.toLowerCase().replace(/[:-]/g, '');
+      const entry = { wan: false, lan: false, ...list.get(macClean) };
+      if (blockType !== 'lan') entry.wan = state === 'block';
+      if (blockType !== 'wan') entry.lan = state === 'block';
+      list.set(macClean, entry);
+    }
   }
 
   // The flow cards only offer routers with this tile, so an access point cannot start them
@@ -212,12 +233,14 @@ module.exports = class MyDriver extends Homey.Driver {
       registeredRouterIds,
     );
 
-    if (this.blockedMacs.size > 0) {
-      const lists = [...this.blockedMacs].filter(([id]) => registeredRouterIds.includes(id)).map(([, list]) => list);
-      for (const device of this.knownDevices) {
-        const macClean = device.mac.toLowerCase().replace(/:/g, '');
-        const wan = lists.some((list) => list.get(macClean)?.wan);
-        const lan = lists.some((list) => list.get(macClean)?.lan);
+    const blockingRouter = this.getBlockingRouter();
+    const blockedMacs = blockingRouter && this.blockedMacs.get(blockingRouter.getData().id);
+    const isExpected = !blockedMacs && !!blockingRouter?.getSettings().isFirewall;
+    for (const device of this.knownDevices) {
+      if (isExpected) {
+        device.blockStatus = oldDevicesMap.get(device.mac)?.blockStatus;
+      } else {
+        const { wan, lan } = blockedMacs?.get(device.mac.toLowerCase().replace(/:/g, '')) || {};
         device.blockStatus = (wan && lan && 'all') || (wan && 'wan') || (lan && 'lan') || 'none';
       }
     }

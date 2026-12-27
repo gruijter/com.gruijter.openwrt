@@ -76,3 +76,60 @@ test('WAN choice: online first, then the name wan', () => {
   assert.strictEqual(pick({ interface: 'wan', up: false }, { interface: 'wwan', up: true, route }), 'wwan');
   assert.strictEqual(pick({ interface: 'wwan', up: true, route }, { interface: 'wan', up: true, route }), 'wan');
 });
+
+test('blocking several MAC addresses at once, only valid ones', async () => {
+  const router = new FakeRouter(sections());
+  await router.setDevice([MAC, '02-00-00-00-00-BB'], 'block', 'all');
+  const block = router.commands.at(-1);
+  assert.match(block, /src_mac='02:00:00:00:00:aa'/);
+  assert.match(block, /Homey_block_lan_0200000000bb_src_lan_dest_10\.0\.0\.0_8/);
+  assert.match(block, /\/02:00:00:00:00:aa\|02:00:00:00:00:bb\//);
+  const sent = router.commands.length;
+  for (const mac of ['', undefined, "02:00:00:00:00:aa'; reboot; '", [MAC, 'x'], []]) {
+    await assert.rejects(router.setDevice(mac, 'block', 'wan'), { code: 'invalidMac' });
+  }
+  assert.strictEqual(router.commands.length, sent);
+});
+
+test('WAN block covers a renamed zone and a VPN zone', async () => {
+  const zone = (name, network, masq) => ({
+    '.type': 'zone', name, network, masq,
+  });
+  const block = async (...zones) => {
+    const data = sections();
+    data.UCI_FW = JSON.stringify({ values: { ...zones } });
+    const router = new FakeRouter(data);
+    await router.setDevice(MAC, 'block', 'wan');
+    return [...router.commands.at(-1).matchAll(/name='Homey_block_wan_\w{12}_src_(\w+)_dest_(\w+)'/g)].map(([, src, dest]) => `${src}-${dest}`);
+  };
+  assert.deepStrictEqual(await block(zone('lan', ['lan']), zone('internet', 'wan wan6', '1')), ['lan-internet']);
+  const vpn = await block(zone('lan', ['lan'], '1'), zone('wan', ['wan'], '1'), zone('vpn', ['wg0'], '1'));
+  assert.ok(vpn.includes('lan-wan') && vpn.includes('lan-vpn') && !vpn.some((rule) => rule.endsWith('-lan')));
+  await assert.rejects(block(zone('lan', ['lan'])), { code: 'commandFailed' });
+});
+
+test('a client whose address starts with that of the gateway is not the gateway', async () => {
+  const data = sections();
+  data.IP_ROUTE_DEF = 'default via 192.168.1.5 dev eth1';
+  const { attachedDevices } = await new FakeRouter(data).getRouterStatus();
+  assert.deepStrictEqual(attachedDevices.map(({ mac }) => mac), [MAC]);
+});
+
+test('traffic is timed with the clock of Homey', async () => {
+  const { routerInfo, attachedDevices } = await new FakeRouter(sections()).getRouterStatus();
+  assert.deepStrictEqual([routerInfo.timestamp, attachedDevices[0].deviceTimestamp], [Date.now(), Date.now()]);
+});
+
+test('a radio that is switched off stays in the lists', async () => {
+  const data = sections();
+  data.UCI_WIFI = JSON.stringify({
+    values: {
+      radio0: { '.type': 'wifi-device', band: '5g', disabled: '1' },
+      ap0: {
+        '.type': 'wifi-iface', device: 'radio0', mode: 'ap', ssid: 'home', network: 'lan',
+      },
+    },
+  });
+  const { routerInfo } = await new FakeRouter(data).getRouterStatus();
+  assert.deepStrictEqual(routerInfo.wifi.map(({ radio, band, interfaces }) => [radio, band, interfaces[0].ssid, interfaces[0].disabled]), [['radio0', '5GHz', 'home', true]]);
+});

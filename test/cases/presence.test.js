@@ -49,7 +49,10 @@ test('a device that returns on a cable comes online', () => {
 test('ping check: a quiet wired device counts at the first poll only', () => {
   const router = new Router({ deviceCacheTTL: 75, pingCheck: true });
   const pings = [];
-  router._execSsh = async (command) => pings.push(command);
+  router._execSsh = async (command) => {
+    pings.push(command);
+    return '';
+  };
   const mac = 'aa:00:00:00:00:04';
   const polls = Array.from({ length: 10 }, () => {
     const online = list(router, [{
@@ -59,7 +62,41 @@ test('ping check: a quiet wired device counts at the first poll only', () => {
     return online ? 1 : 0;
   });
   assert.strictEqual(polls.join(''), '1111100000');
-  assert.ok(pings.length > 0 && pings.every((command) => command.startsWith('ping -c 1')));
+  assert.ok(pings.length > 0 && pings.every((command) => command.startsWith('{ ping -c 1')));
+});
+
+test('ping check: only a device that answers itself stays online', async () => {
+  const run = async (mac, answerMac) => {
+    const router = new Router({ deviceCacheTTL: 300, pingCheck: true });
+    router._execSsh = async () => `PONG 10.0.0.5\n10.0.0.50 dev br-lan lladdr ${mac} STALE\n10.0.0.5 dev br-lan lladdr ${answerMac} REACHABLE\n`;
+    let online = 0;
+    for (let i = 0; i < 12; i += 1) {
+      online = list(router, [{
+        mac, source: 'arp', interface: 'br-lan', arpState: 'STALE',
+      }], [[mac, 'lan1']]).length;
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
+      advance(60);
+    }
+    return online;
+  };
+  assert.strictEqual(await run('aa:00:00:00:00:14', 'aa:00:00:00:00:14'), 1);
+  assert.strictEqual(await run('aa:00:00:00:00:15', 'aa:00:00:00:00:99'), 0);
+});
+
+test('two addresses: the reachable one counts, then the leased one', () => {
+  const parse = (...lines) => {
+    const seen = new Map();
+    const mac = 'aa:00:00:00:00:16';
+    const leases = new Map([[mac, { name: 'tv', ip: '10.0.0.7' }]]);
+    new Router({})._parseArpTable(lines.map(([ip, state]) => `${ip} dev br-lan lladdr ${mac} ${state}`).join('\n'), '', seen, leases, new Map());
+    const { ip, arpState, name } = seen.get(mac);
+    return [ip, arpState, name].join(' ');
+  };
+  assert.strictEqual(parse(['10.0.0.8', 'REACHABLE'], ['10.0.0.6', 'STALE']), '10.0.0.8 REACHABLE tv');
+  assert.strictEqual(parse(['10.0.0.6', 'STALE'], ['10.0.0.8', 'REACHABLE']), '10.0.0.8 REACHABLE tv');
+  assert.strictEqual(parse(['10.0.0.7', 'STALE'], ['10.0.0.8', 'STALE']), '10.0.0.7 STALE tv');
 });
 
 test('offline after: per device, never shorter than two polls', () => {

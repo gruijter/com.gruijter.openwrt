@@ -13,6 +13,9 @@
     "invalidKey": "잘못된 SSH 키 또는 암호문입니다.",
     "hostKeyChanged": "이 라우터의 ID가 변경되었습니다. 초기화하거나 교체했다면 설정에서 승인하세요."
   },
+  "settings": {
+    "restart": "라우터가 새 설정으로 다시 연결됩니다."
+  },
   "pair": {
     "connect": "연결",
     "title": "SSH 연결 설정",
