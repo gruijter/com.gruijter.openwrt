@@ -161,7 +161,9 @@ module.exports = class MyDriver extends Homey.Driver {
       } catch (e) {
         this.error(e);
       }
-      await new Promise((resolve) => this.homey.setTimeout(resolve, 50));
+      await new Promise((resolve) => {
+        this.homey.setTimeout(resolve, 50);
+      });
     }
     this.isProcessingFlows = false;
   }

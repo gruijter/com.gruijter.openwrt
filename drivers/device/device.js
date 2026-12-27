@@ -132,7 +132,7 @@ module.exports = class MyDevice extends Homey.Device {
       if (newstats.deviceTimestamp && oldstats.deviceTimestamp) {
         deltaTime = newstats.deviceTimestamp - oldstats.deviceTimestamp;
       } else {
-        deltaTime = (newstats?.lastSeen - oldstats?.lastSeen);
+        deltaTime = newstats.lastSeen - oldstats.lastSeen;
       }
       if (!deltaTime || deltaTime < 1000) return null;
 
