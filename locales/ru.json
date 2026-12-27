@@ -1,0 +1,14 @@
+{
+  "errors": {
+    "connectionError": "Не удаётся подключиться к маршрутизатору.",
+    "authFailed": "Неверное имя пользователя или пароль.",
+    "incompleteResponse": "Маршрутизатор дал неполный ответ.",
+    "commandFailed": "Маршрутизатор не смог это выполнить.",
+    "ssidNotFound": "Сеть WiFi не найдена.",
+    "radioNotFound": "Радиомодуль WiFi не найден.",
+    "noFirewall": "На этом маршрутизаторе нет активного брандмауэра.",
+    "invalidMac": "Неверный MAC-адрес.",
+    "invalidPassword": "Неверный пароль WakeOnLan.",
+    "routerNotFound": "Маршрутизатор не найден."
+  }
+}

@@ -9,7 +9,7 @@ Se og logg:
 - internett-tilkoblingsstatus, opplastings-/nedlastingshastighet og pakkefeil
 - CPU- og minnebruk for ruteren
 - tilkoblingsstatus for tilkoblede enheter
-- WiFi-kvalitet (Signal, SNR, MCS, Kanalbredde), båndbredde og dominerende protokoll per enhet
+- WiFi-kvalitet (Signal, SNR, MCS, Kanalbredde), båndbredde per enhet
 - Energibruk per enhet
 
 Ager på:
@@ -26,7 +26,7 @@ Gjør:
 - start ruteren på nytt
 
 Oppsett av ruterenhet i Homey:
-Appen er beregnet for OpenWRT-rutere som fungerer i rutermodus. Du kan legge til OpenWRT-rutere som er konfigurert i tilgangspunktmodus (AP) for bedre/raskere deteksjon av wifi-enheter i hele huset. Din Homey bør være koblet til på LAN-siden av ruteren, ikke fra utsiden (WAN). Ved oppstart av appen vil Homey prøve å automatisk aktivere trafikkstatistikk (opp/nedlastingshastighet) ved å installere nlbwmon-pakken.
+Appen er beregnet for OpenWRT-rutere som fungerer i rutermodus. Du kan legge til OpenWRT-rutere som er konfigurert i tilgangspunktmodus (AP) for bedre/raskere deteksjon av wifi-enheter i hele huset. Din Homey bør være koblet til på LAN-siden av ruteren, ikke fra utsiden (WAN). Ved oppstart av appen vil Homey prøve å automatisk aktivere trafikkstatistikk (opp/nedlastingshastighet) ved å installere pakkene nlbwmon og etherwake.
 
 Tilstedeværelsesdeteksjon:
 Etter at du har lagt til ruteren din i Homey, kan du begynne å legge til de mobile eller faste enhetene du vil spore for tilstedeværelse.

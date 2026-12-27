@@ -1,0 +1,14 @@
+{
+  "errors": {
+    "connectionError": "Keine Verbindung zum Router möglich.",
+    "authFailed": "Falscher Benutzername oder falsches Passwort.",
+    "incompleteResponse": "Der Router hat unvollständig geantwortet.",
+    "commandFailed": "Der Router konnte dies nicht ausführen.",
+    "ssidNotFound": "WLAN nicht gefunden.",
+    "radioNotFound": "WLAN-Funkmodul nicht gefunden.",
+    "noFirewall": "Dieser Router hat keine aktive Firewall.",
+    "invalidMac": "Ungültige MAC-Adresse.",
+    "invalidPassword": "Ungültiges WakeOnLan-Passwort.",
+    "routerNotFound": "Router nicht gefunden."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "errors": {
+    "connectionError": "Kan geen verbinding maken met de router.",
+    "authFailed": "Verkeerde gebruikersnaam of wachtwoord.",
+    "incompleteResponse": "De router gaf een onvolledig antwoord.",
+    "commandFailed": "De router kon dit niet uitvoeren.",
+    "ssidNotFound": "WiFi-netwerk niet gevonden.",
+    "radioNotFound": "WiFi-radio niet gevonden.",
+    "noFirewall": "Deze router heeft geen actieve firewall.",
+    "invalidMac": "Ongeldig MAC-adres.",
+    "invalidPassword": "Ongeldig WakeOnLan-wachtwoord.",
+    "routerNotFound": "Router niet gevonden."
+  }
+}

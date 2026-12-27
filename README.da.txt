@@ -9,7 +9,7 @@ Se og log:
 - internetforbindelsesstatus, upload-/downloadhastighed og pakkefejl
 - CPU- og hukommelsesudnyttelse af routeren
 - forbindelsesstatus for tilsluttede enheder
-- WiFi-kvalitet (Signal, SNR, MCS, Kanalbredde), båndbredde og dominerende protokol pr. enhed
+- WiFi-kvalitet (Signal, SNR, MCS, Kanalbredde), båndbredde pr. enhed
 - Energiforbrug pr. enhed
 
 Reager på:
@@ -26,7 +26,7 @@ Gør:
 - genstart routeren
 
 Opsætning af routerenhed i Homey:
-Appen er beregnet til OpenWRT-routere, der fungerer i Router-tilstand. Du kan tilføje OpenWRT-routere, der er konfigureret i Access Point (AP)-tilstand for bedre/hurtigere detektion af wifi-enheder i hele huset. Din Homey skal være tilsluttet inden for LAN-delen af routeren, ikke udefra (WAN). Ved opstart af appen vil Homey forsøge automatisk at aktivere trafikstatistik (upload/download hastighed) ved at installere nlbwmon-pakken.
+Appen er beregnet til OpenWRT-routere, der fungerer i Router-tilstand. Du kan tilføje OpenWRT-routere, der er konfigureret i Access Point (AP)-tilstand for bedre/hurtigere detektion af wifi-enheder i hele huset. Din Homey skal være tilsluttet inden for LAN-delen af routeren, ikke udefra (WAN). Ved opstart af appen vil Homey forsøge automatisk at aktivere trafikstatistik (upload/download hastighed) ved at installere pakkerne nlbwmon og etherwake.
 
 Tilstedeværelsesdetektion:
 Efter at have tilføjet din router til Homey, kan du begynde at tilføje de mobile eller faste enheder, du vil spore for tilstedeværelse.

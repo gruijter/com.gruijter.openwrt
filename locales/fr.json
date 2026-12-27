@@ -1,0 +1,14 @@
+{
+  "errors": {
+    "connectionError": "Connexion au routeur impossible.",
+    "authFailed": "Nom d'utilisateur ou mot de passe incorrect.",
+    "incompleteResponse": "Le routeur a donné une réponse incomplète.",
+    "commandFailed": "Le routeur n'a pas pu effectuer cette action.",
+    "ssidNotFound": "Réseau WiFi introuvable.",
+    "radioNotFound": "Radio WiFi introuvable.",
+    "noFirewall": "Ce routeur n'a pas de pare-feu actif.",
+    "invalidMac": "Adresse MAC non valide.",
+    "invalidPassword": "Mot de passe WakeOnLan non valide.",
+    "routerNotFound": "Routeur introuvable."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "errors": {
+    "connectionError": "Kan ikke oprette forbindelse til routeren.",
+    "authFailed": "Forkert brugernavn eller adgangskode.",
+    "incompleteResponse": "Routeren gav et ufuldstændigt svar.",
+    "commandFailed": "Routeren kunne ikke udføre dette.",
+    "ssidNotFound": "WiFi-netværk ikke fundet.",
+    "radioNotFound": "WiFi-radio ikke fundet.",
+    "noFirewall": "Denne router har ingen aktiv firewall.",
+    "invalidMac": "Ugyldig MAC-adresse.",
+    "invalidPassword": "Ugyldig WakeOnLan-adgangskode.",
+    "routerNotFound": "Router ikke fundet."
+  }
+}

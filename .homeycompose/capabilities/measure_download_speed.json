@@ -18,7 +18,7 @@
   "getable": true,
   "setable": false,
   "units": {
-    "en": "MB/s",
+    "en": "Mb/s",
     "ru": "Мбит/с",
     "ko": "메가비트/초",
     "ar": "ميغابت/ث"

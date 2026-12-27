@@ -24,17 +24,15 @@ const Homey = require('homey');
 module.exports = class MyApp extends Homey.App {
 
   async onInit() {
-    this.registerFlowListeners(); // register flow listeners
+    this.registerFlowListeners();
     this.log('OpenWRT app has been initialized');
   }
 
   async onUninit() {
     this.log('app onUninit called');
-    // this.homey.removeAllListeners('lastData');
   }
 
   registerFlowListeners() {
-    // autocomplete functions
     const autoCompleteMac = async (query, args) => {
       const list = [];
       if (args.device.knownDevices) {
@@ -47,7 +45,7 @@ module.exports = class MyApp extends Homey.App {
           });
         });
       }
-      const results = list.filter((result) => { // filter for query on MAC and Name
+      const results = list.filter((result) => {
         const macFound = result.name.toLowerCase().indexOf(query.toLowerCase()) > -1;
         const nameFound = result.description.toLowerCase().indexOf(query.toLowerCase()) > -1;
         return macFound || nameFound;
@@ -75,20 +73,17 @@ module.exports = class MyApp extends Homey.App {
       return results;
     };
 
-    // custom device trigger cards
     const triggerList = Homey.manifest.flow.triggers;
     triggerList.forEach((trigger, index) => {
       this.log('setting up flow trigger method', trigger.id);
       this[`_${trigger.id}`] = this.homey.flow.getDeviceTriggerCard(trigger.id);
       this[`trigger_${trigger.id}`] = (device, tokens, state) => {
         this[`_${trigger.id}`]
-          .trigger(device, tokens) // , state)
-          // .then(this.log(device.getName(), tokens, state))
+          .trigger(device, tokens)
           .catch(this.error);
       };
     });
 
-    // custom device condition cards
     const conditionListeners = [];
     const conditionList = Homey.manifest.flow.conditions;
     conditionList.forEach((condition, index) => {
@@ -109,7 +104,6 @@ module.exports = class MyApp extends Homey.App {
       });
     });
 
-    // custom device action cards
     const actionListeners = [];
     const actionList = Homey.manifest.flow.actions;
     actionList.forEach((action, index) => {
@@ -125,12 +119,8 @@ module.exports = class MyApp extends Homey.App {
         });
       }
       actionListeners[index].registerRunListener(async (args) => {
-        try {
-          args.device.log(`Flow action ${action.id} called`);
-          await args.device.handleFlowAction({ action: action.id, args });
-        } catch (error) {
-          this.error(error);
-        }
+        args.device.log(`Flow action ${action.id} called`);
+        return args.device.handleFlowAction({ action: action.id, args });
       });
     });
   }

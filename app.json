@@ -486,7 +486,7 @@
               "ko": "링크 속도 (Mb/s)",
               "ar": "سرعة الرابط (Mb/s)"
             },
-            "example": "100 MB/s"
+            "example": "100 Mb/s"
           },
           {
             "name": "wifiSsid",
@@ -2549,6 +2549,104 @@
             "ko": "5GHz 연결",
             "ar": "اتصالات 5 جيجاهرتز"
           }
+        },
+        "measure_signal_strength.tx_6": {
+          "title": {
+            "en": "6GHz TX power",
+            "nl": "6GHz zendvermogen",
+            "da": "6GHz sendestyrke",
+            "de": "6GHz Sendeleistung",
+            "es": "Potencia de transmisión 6GHz",
+            "fr": "Puissance d'émission 6GHz",
+            "it": "Potenza di trasmissione 6GHz",
+            "no": "6GHz sendestyrke",
+            "sv": "6GHz sändningseffekt",
+            "pl": "Moc nadawania 6GHz",
+            "ru": "Мощность передачи 6ГГц",
+            "ko": "6GHz 전송 전력",
+            "ar": "طاقة إرسال 6 جيجاهرتز"
+          },
+          "units": {
+            "en": "dBm"
+          }
+        },
+        "measure_signal_strength.noise_6": {
+          "title": {
+            "en": "6GHz RX noise",
+            "nl": "6GHz ontvangstuis",
+            "da": "6GHz modtagelsesstøj",
+            "de": "6GHz Empfangsrauschen",
+            "es": "Ruido de recepción 6GHz",
+            "fr": "Bruit de réception 6GHz",
+            "it": "Rumore di ricezione 6GHz",
+            "no": "6GHz mottaksstøy",
+            "sv": "6GHz mottagningsbrus",
+            "pl": "Szum odbioru 6GHz",
+            "ru": "Шум приема 6ГГц",
+            "ko": "6GHz 수신 노이즈",
+            "ar": "ضوضاء استقبال 6 جيجاهرتز"
+          },
+          "units": {
+            "en": "dBm"
+          }
+        },
+        "measure_signal_strength.snr_6": {
+          "title": {
+            "en": "6GHz SNR",
+            "nl": "6GHz SNR",
+            "da": "6GHz SNR",
+            "de": "6GHz SNR",
+            "es": "SNR 6GHz",
+            "fr": "SNR 6GHz",
+            "it": "SNR 6GHz",
+            "no": "6GHz SNR",
+            "sv": "6GHz SNR",
+            "pl": "SNR 6GHz",
+            "ru": "SNR 6ГГц",
+            "ko": "6GHz SNR",
+            "ar": "SNR 6 جيجاهرتز"
+          },
+          "units": {
+            "en": "dB"
+          }
+        },
+        "measure_data_rate.6": {
+          "title": {
+            "en": "6GHz Data Rate",
+            "nl": "6GHz datasnelheid",
+            "da": "6GHz datahastighed",
+            "de": "6GHz Datenrate",
+            "es": "Velocidad de datos 6GHz",
+            "fr": "Débit de données 6GHz",
+            "it": "Velocità dati 6GHz",
+            "no": "6GHz datahastighet",
+            "sv": "6GHz datahastighet",
+            "pl": "Szybkość transmisji danych 6GHz",
+            "ru": "Скорость передачи данных 6ГГц",
+            "ko": "6GHz 데이터 속도",
+            "ar": "معدل بيانات 6 جيجاهرتز"
+          },
+          "units": {
+            "en": "Mb/s"
+          },
+          "decimals": 0
+        },
+        "measure_attached_devices.wifi_6": {
+          "title": {
+            "en": "6GHz connections",
+            "nl": "6GHz verbindingen",
+            "da": "6GHz forbindelser",
+            "de": "6GHz Verbindungen",
+            "es": "Conexiones 6GHz",
+            "fr": "Connexions 6GHz",
+            "it": "Connessioni 6GHz",
+            "no": "6GHz tilkoblinger",
+            "sv": "6GHz anslutningar",
+            "pl": "Połączenia 6GHz",
+            "ru": "Подключения 6ГГц",
+            "ko": "6GHz 연결",
+            "ar": "اتصالات 6 جيجاهرتز"
+          }
         }
       },
       "platforms": [
@@ -3341,7 +3439,7 @@
       "getable": true,
       "setable": false,
       "units": {
-        "en": "MB/s",
+        "en": "Mb/s",
         "ru": "Мбит/с",
         "ko": "메가비트/초",
         "ar": "ميغابت/ث"
@@ -3470,7 +3568,7 @@
       "getable": true,
       "setable": false,
       "units": {
-        "en": "MB/s",
+        "en": "Mb/s",
         "ru": "Мбит/с",
         "ko": "메가비트/초",
         "ar": "ميغابت/ث"

@@ -1,0 +1,14 @@
+{
+  "errors": {
+    "connectionError": "Kan ikke koble til ruteren.",
+    "authFailed": "Feil brukernavn eller passord.",
+    "incompleteResponse": "Ruteren ga et ufullstendig svar.",
+    "commandFailed": "Ruteren kunne ikke gjøre dette.",
+    "ssidNotFound": "Fant ikke WiFi-nettverket.",
+    "radioNotFound": "Fant ikke WiFi-radioen.",
+    "noFirewall": "Denne ruteren har ingen aktiv brannmur.",
+    "invalidMac": "Ugyldig MAC-adresse.",
+    "invalidPassword": "Ugyldig WakeOnLan-passord.",
+    "routerNotFound": "Fant ikke ruteren."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "errors": {
+    "connectionError": "Nie można połączyć się z routerem.",
+    "authFailed": "Błędna nazwa użytkownika lub hasło.",
+    "incompleteResponse": "Router udzielił niepełnej odpowiedzi.",
+    "commandFailed": "Router nie mógł tego wykonać.",
+    "ssidNotFound": "Nie znaleziono sieci WiFi.",
+    "radioNotFound": "Nie znaleziono radia WiFi.",
+    "noFirewall": "Ten router nie ma aktywnej zapory.",
+    "invalidMac": "Nieprawidłowy adres MAC.",
+    "invalidPassword": "Nieprawidłowe hasło WakeOnLan.",
+    "routerNotFound": "Nie znaleziono routera."
+  }
+}

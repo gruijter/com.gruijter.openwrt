@@ -9,7 +9,7 @@ Sehen und protokollieren:
 - Status der Internetverbindung, Upload-/Download-Geschwindigkeit und Paketfehler
 - CPU- und Speicherauslastung des Routers
 - Verbindungsstatus der angeschlossenen Geräte
-- WLAN-Qualität (Signal, SNR, MCS, Kanalbreite), Bandbreite und dominantes Protokoll pro Gerät
+- WLAN-Qualität (Signal, SNR, MCS, Kanalbreite), Bandbreite pro Gerät
 - Energieverbrauch pro Gerät
 
 Reagieren auf:
@@ -27,7 +27,7 @@ Tun:
 
 
 Einrichtung des Router-Geräts in Homey:
-Die App ist für OpenWRT-Router gedacht, die im Router-Modus arbeiten. Sie können OpenWRT-Router hinzufügen, die im Access Point (AP)-Modus konfiguriert sind, um eine bessere/schnellere Erkennung von WLAN-Geräten in Ihrem Haus zu ermöglichen. Ihr Homey sollte im LAN-Teil des Routers angeschlossen sein, nicht von außen (WAN). Beim Start der App versucht Homey automatisch, Verkehrsstatistiken (Upload-/Download-Geschwindigkeit) zu aktivieren, indem das nlbwmon-Paket installiert wird.
+Die App ist für OpenWRT-Router gedacht, die im Router-Modus arbeiten. Sie können OpenWRT-Router hinzufügen, die im Access Point (AP)-Modus konfiguriert sind, um eine bessere/schnellere Erkennung von WLAN-Geräten in Ihrem Haus zu ermöglichen. Ihr Homey sollte im LAN-Teil des Routers angeschlossen sein, nicht von außen (WAN). Beim Start der App versucht Homey automatisch, Verkehrsstatistiken (Upload-/Download-Geschwindigkeit) zu aktivieren, indem die Pakete nlbwmon und etherwake installiert werden.
 
 Anwesenheitserkennung:
 Nachdem Sie Ihren Router zu Homey hinzugefügt haben, können Sie mobile oder feste Geräte hinzufügen, die Sie auf Anwesenheit überwachen möchten.

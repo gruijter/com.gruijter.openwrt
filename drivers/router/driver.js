@@ -19,9 +19,6 @@ const routerCaps = [
   'measure_download_speed',
   'measure_upload_speed',
 ];
-const trafficRefreshCaps = [
-  'button.traffic_refresh',
-];
 const wifiCaps24 = [
   'measure_attached_devices.wifi_2_4',
   'measure_data_rate.2_4',
@@ -36,17 +33,21 @@ const wifiCaps5 = [
   'measure_signal_strength.noise_5',
   'measure_signal_strength.snr_5',
 ];
+const wifiCaps6 = [
+  'measure_attached_devices.wifi_6',
+  'measure_data_rate.6',
+  'measure_signal_strength.tx_6',
+  'measure_signal_strength.noise_6',
+  'measure_signal_strength.snr_6',
+];
 
 module.exports = class MyDriver extends Homey.Driver {
 
   async onInit() {
-    this.ds = {
-      commonCaps, dhcpCaps, routerCaps, trafficRefreshCaps, wifiCaps24, wifiCaps5,
-    };
     this.flowQueue = [];
     this.isProcessingFlows = false;
+    this.blockedMacs = new Map(); // router id -> blocked MACs
 
-    // Reconstruct macCache from devices
     const devices = this.getDevices();
     const initialMacCache = {};
     for (const device of devices) {
@@ -86,12 +87,7 @@ module.exports = class MyDriver extends Homey.Driver {
         });
         await router.login();
         const routerInfo = await router.getStaticRouterInfo();
-        const capabilities = [...commonCaps];
-        if (routerInfo?.isDhcpServer) capabilities.push(...dhcpCaps);
-        if (routerInfo?.isInternetRouter) capabilities.push(...routerCaps);
-        if (routerInfo?.isAp) capabilities.push(...wifiCaps24);
-        if (routerInfo?.isAp) capabilities.push(...wifiCaps5);
-        if (routerInfo && !routerInfo.nlbwmonDbOnRam) capabilities.push(...trafficRefreshCaps);
+        const capabilities = this.getCapabilityList(routerInfo);
         deviceList = [{
           name: `${routerInfo.hostname}`,
           data: {
@@ -111,7 +107,6 @@ module.exports = class MyDriver extends Homey.Driver {
             architecture: routerInfo.architecture || '',
             totalMemoryMB: routerInfo?.totalMemoryMB || '',
             pollingInterval: 15,
-            deviceCacheTTL: 60,
             isInternetRouter: !!routerInfo.isInternetRouter,
             isDhcpServer: !!routerInfo.isDhcpServer,
             isFirewall: !!routerInfo.isFirewall,
@@ -122,21 +117,38 @@ module.exports = class MyDriver extends Homey.Driver {
         await session.showView('list_devices');
         return deviceList;
       } catch (error) {
-        const msg = error.message && error.message.includes('"message":') ? JSON.parse(error.message).message : error;
         this.error(error);
-        throw msg;
+        throw Error(this.translateError(error));
       }
     });
 
     session.setHandler('list_devices', async () => {
-      try {
-        return Promise.all(deviceList);
-      } catch (error) {
-        const msg = error.message && error.message.includes('"message":') ? JSON.parse(error.message).message : error;
-        this.error(error);
-        throw msg;
-      }
+      return deviceList;
     });
+  }
+
+  /**
+   * @param {Error} error
+   * @returns {string} Message in the language of the user.
+   */
+  translateError(error) {
+    const key = `errors.${error.code || 'commandFailed'}`;
+    const text = this.homey.__(key);
+    return text && text !== key ? text : this.homey.__('errors.commandFailed');
+  }
+
+  /**
+   * @param {object} info - Static router info.
+   * @returns {string[]} The capabilities for this router, in tile order.
+   */
+  getCapabilityList(info) {
+    return [
+      ...commonCaps.filter((cap) => cap !== 'measure_cpu_scaling' || info.supportsCpuScaling),
+      ...(info.isDhcpServer ? dhcpCaps : []),
+      ...(info.isInternetRouter ? routerCaps : []),
+      ...(info.isAp ? [...wifiCaps24, ...wifiCaps5] : []),
+      ...(info.isAp && info.has6GHz ? wifiCaps6 : []),
+    ];
   }
 
   triggerFlow(triggerName, device, tokens, logMessage) {
@@ -168,20 +180,13 @@ module.exports = class MyDriver extends Homey.Driver {
     this.isProcessingFlows = false;
   }
 
-  /**
-   * Updates the global list of known devices by aggregating data from this router,
-   * and triggers Homey flows for device presence changes.
-   */
   async aggregateAttachedDevices(routerDevice, routerInfo, attachedDevices) {
     const routerId = routerDevice.getData().id;
     const routerName = routerDevice.getName();
     const isInternetRouter = !!routerDevice.getSettings().isInternetRouter;
     const registeredRouterIds = this.getDevices().map((d) => d.getData().id);
 
-    // If this is the firewall router, store its blocked macs list
-    if (routerInfo.blockedMacs) {
-      this.blockedMacs = routerInfo.blockedMacs;
-    }
+    if (routerInfo.blockedMacs) this.blockedMacs.set(routerId, routerInfo.blockedMacs);
 
     const oldDevicesMap = new Map(this.knownDevices.map((d) => [d.mac, d]));
 
@@ -191,23 +196,16 @@ module.exports = class MyDriver extends Homey.Driver {
       registeredRouterIds,
     );
 
-    // After aggregation, loop through all known devices and apply the block status
-    if (this.blockedMacs) {
+    if (this.blockedMacs.size > 0) {
+      const lists = [...this.blockedMacs].filter(([id]) => registeredRouterIds.includes(id)).map(([, list]) => list);
       for (const device of this.knownDevices) {
         const macClean = device.mac.toLowerCase().replace(/:/g, '');
-        const status = this.blockedMacs.get(macClean);
-        if (status) {
-          if (status.wan && status.lan) device.blockStatus = 'all';
-          else if (status.wan) device.blockStatus = 'wan';
-          else if (status.lan) device.blockStatus = 'lan';
-          else device.blockStatus = 'none';
-        } else {
-          device.blockStatus = 'none';
-        }
+        const wan = lists.some((list) => list.get(macClean)?.wan);
+        const lan = lists.some((list) => list.get(macClean)?.lan);
+        device.blockStatus = (wan && lan && 'all') || (wan && 'wan') || (lan && 'lan') || 'none';
       }
     }
 
-    // Check for changes and trigger flows
     for (const device of this.knownDevices) {
       const oldDevice = oldDevicesMap.get(device.mac);
       const isConnected = device.connected;

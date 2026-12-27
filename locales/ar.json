@@ -1,0 +1,14 @@
+{
+  "errors": {
+    "connectionError": "تعذر الاتصال بالراوتر.",
+    "authFailed": "اسم المستخدم أو كلمة المرور غير صحيحة.",
+    "incompleteResponse": "أعطى الراوتر إجابة غير مكتملة.",
+    "commandFailed": "تعذر على الراوتر تنفيذ ذلك.",
+    "ssidNotFound": "لم يتم العثور على شبكة الواي فاي.",
+    "radioNotFound": "لم يتم العثور على راديو الواي فاي.",
+    "noFirewall": "لا يوجد جدار حماية نشط على هذا الراوتر.",
+    "invalidMac": "عنوان MAC غير صالح.",
+    "invalidPassword": "كلمة مرور WakeOnLan غير صالحة.",
+    "routerNotFound": "لم يتم العثور على الراوتر."
+  }
+}

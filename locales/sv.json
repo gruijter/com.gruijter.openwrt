@@ -1,0 +1,14 @@
+{
+  "errors": {
+    "connectionError": "Det går inte att ansluta till routern.",
+    "authFailed": "Fel användarnamn eller lösenord.",
+    "incompleteResponse": "Routern gav ett ofullständigt svar.",
+    "commandFailed": "Routern kunde inte göra detta.",
+    "ssidNotFound": "WiFi-nätverket hittades inte.",
+    "radioNotFound": "WiFi-radion hittades inte.",
+    "noFirewall": "Den här routern har ingen aktiv brandvägg.",
+    "invalidMac": "Ogiltig MAC-adress.",
+    "invalidPassword": "Ogiltigt WakeOnLan-lösenord.",
+    "routerNotFound": "Routern hittades inte."
+  }
+}

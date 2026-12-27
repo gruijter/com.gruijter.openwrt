@@ -22,121 +22,67 @@ along with com.gruijter.openwrt.  If not, see <http://www.gnu.org/licenses/>.
 const { Device } = require('homey');
 
 const Router = require('../../lib/openwrt');
+const migrateCapabilities = require('../../lib/migrateCapabilities');
+
+const SYS_INFO_INTERVAL = 60 * 60 * 1000;
+const STORE_INTERVAL = 15 * 60 * 1000;
+const INSTALL_RETRY_INTERVAL = 7 * 24 * 60 * 60 * 1000;
+const SYS_INFO_KEYS = ['name', 'firmwareVersion', 'luciVersion', 'model', 'architecture', 'totalMemoryMB'];
+const ROLE_KEYS = ['isInternetRouter', 'isDhcpServer', 'isFirewall', 'isAp'];
 
 class RouterDevice extends Device {
 
   async onInit() {
     try {
-      // this.setUnavailable('Waiting for connection').catch(() => null);
       await this.destroyListeners();
       this.busy = false;
       this.skipCounter = 0;
       this.watchDogCounter = 10;
-      this.lastQuarterHourlyPollTm = 0;
       this.routerStatsHistory = [];
-      const pollingInterval = this.getSettings().pollingInterval || 10;
-      let deviceCacheTTL = 5 * pollingInterval;
-      if (deviceCacheTTL < 60) deviceCacheTTL = 60;
-      await this.setSettings({ deviceCacheTTL }).catch(this.error);
-      this.settings = { ...this.getSettings() };
-      let staticInfo = null;
-      if (!this.router) this.router = new Router(this.settings);
-      if (this.router) {
-        this.router.updateOptions(this.settings);
-        await this.router.login();
-        staticInfo = await this.router.getStaticRouterInfo();
-      }
-      await this.migrate(staticInfo);
-      // start polling device for info
+      const pollingInterval = this.getSettings().pollingInterval || 15;
+      const options = { ...this.getSettings(), deviceCacheTTL: Math.max(60, 5 * pollingInterval) };
+      if (!this.router) this.router = new Router(options);
+      this.router.updateOptions(options);
+      let sysInfo = await this.router.getStaticRouterInfo();
+      if (await this.installPackages(sysInfo)) sysInfo = await this.router.getStaticRouterInfo();
+      await this.updateSysInfo(sysInfo);
+      await migrateCapabilities(this, this.driver.getCapabilityList(sysInfo));
+      this.lastSysInfoTm = Date.now();
+      this.lastStoreTm = Date.now();
+      this.registerListeners();
+      if (this.deleted || this.restarting) return;
       this.startPolling(pollingInterval).catch(this.error);
-      await this.registerListeners();
       this.log(`${this.getName()} has been initialized`);
     } catch (error) {
       this.error(error);
-      // this.setUnavailable(error).catch(() => null);
+      this.setUnavailable(this.driver.translateError(error)).catch(() => null);
       this.restartDevice(60 * 1000).catch(this.error);
     }
   }
 
   /**
-   * Migrates capability states when the driver capabilities change.
+   * Installs the packages that this router needs, at most once per firmware version or week.
+   * @returns {Promise<boolean>} True if something was installed.
    */
-  async migrate(staticInfo) {
-    try {
-      this.log(`checking device migration for ${this.getName()}`);
-      // check if nlbwmon is installed
-      if (this.settings.isInternetRouter) {
-        this.log(`Checking if nlbwmon is installed on ${this.getName()}`);
-        const { isNlbwmonInstalled } = this.router;
-        if (!isNlbwmonInstalled) {
-          this.log(`nlbwmon is not installed on ${this.getName()}, installing now`);
-          await this.router.installNlbwmon().catch(this.error);
-          await this.router.getStaticRouterInfo();
-        }
+  async installPackages(sysInfo) {
+    const missing = [];
+    if (sysInfo.isInternetRouter && !sysInfo.isNlbwmonInstalled) missing.push('luci-app-nlbwmon');
+    if (sysInfo.isDhcpServer && !sysInfo.etherWakePath) missing.push('etherwake');
+    let installed = false;
+    for (const name of missing) {
+      const key = `install_${name}`;
+      const last = this.getStoreValue(key);
+      if (last && last.firmware === sysInfo.firmwareVersion && Date.now() - last.time < INSTALL_RETRY_INTERVAL) continue;
+      await this.setStoreValue(key, { firmware: sysInfo.firmwareVersion, time: Date.now() });
+      this.log(`installing ${name} on ${this.getName()}`);
+      try {
+        await this.router.installPackage(name);
+        installed = true;
+      } catch (error) {
+        this.error(error);
       }
-
-      // check if etherwake is installed
-      if (this.settings.isDhcpServer) {
-        this.log(`Checking if etherwake is installed on ${this.getName()}`);
-        const { isEtherWakeInstalled } = this.router;
-        if (!isEtherWakeInstalled) {
-          this.log(`etherwake is not installed on ${this.getName()}, installing now`);
-          await this.router.installEtherWake().catch(this.error);
-          await this.router.getStaticRouterInfo();
-        }
-      }
-
-      // store the capability states before migration
-      const sym = Object.getOwnPropertySymbols(this).find((s) => String(s) === 'Symbol(state)');
-      const state = this[sym] || {};
-      // check and repair incorrect capability(order)
-      let capsChanged = false;
-      let correctCaps = [...this.driver.ds.commonCaps];
-      if (staticInfo && (!staticInfo.cpuMaxFreq || staticInfo.cpuMaxFreq.length === 0)) {
-        this.log(`CPU scaling not supported on ${this.getName()}, hiding capability.`);
-        correctCaps = correctCaps.filter((cap) => cap !== 'measure_cpu_scaling');
-      }
-      if (this.settings?.isDhcpServer) correctCaps.push(...this.driver.ds.dhcpCaps);
-      if (this.settings?.isInternetRouter) correctCaps.push(...this.driver.ds.routerCaps);
-      if (this.settings?.isAp) correctCaps.push(...this.driver.ds.wifiCaps24);
-      if (this.settings?.isAp) correctCaps.push(...this.driver.ds.wifiCaps5);
-      if (staticInfo && !staticInfo.nlbwmonDbOnRam) correctCaps.push(...this.driver.ds.trafficRefreshCaps);
-
-      const activeCaps = this.getCapabilities();
-      let matchIndex = 0;
-      while (matchIndex < activeCaps.length && matchIndex < correctCaps.length) {
-        if (activeCaps[matchIndex] !== correctCaps[matchIndex]) {
-          break;
-        }
-        matchIndex += 1;
-      }
-
-      if (matchIndex < activeCaps.length || matchIndex < correctCaps.length) {
-        for (let i = activeCaps.length - 1; i >= matchIndex; i -= 1) {
-          const cap = activeCaps[i];
-          this.log(`removing out-of-order capability ${cap} for ${this.getName()}`);
-          await this.removeCapability(cap);
-          capsChanged = true;
-          await this.wait(1000);
-        }
-
-        for (let i = matchIndex; i < correctCaps.length; i += 1) {
-          const cap = correctCaps[i];
-          this.log(`adding capability ${cap} for ${this.getName()}`);
-          await this.addCapability(cap);
-          capsChanged = true;
-          if (state[cap] !== undefined) {
-            this.log(`${this.getName()} restoring value ${cap} to ${state[cap]}`);
-            this.setCapability(cap, state[cap]).catch(this.error);
-          }
-          await this.wait(1000);
-        }
-      }
-
-      if (capsChanged) this.restartDevice(2 * 1000).catch(this.error);
-    } catch (error) {
-      this.error(error);
     }
+    return installed;
   }
 
   async onUninit() {
@@ -147,7 +93,6 @@ class RouterDevice extends Device {
       await this.setStoreValue('knownDevices', this.knownDevices);
     }
     await this.destroyListeners();
-    // await this.wait(5000); // wait 5 secs
   }
 
   async onAdded() {
@@ -161,27 +106,23 @@ class RouterDevice extends Device {
   }
 
   async onDeleted() {
+    this.deleted = true;
     await this.stopPolling();
     await this.destroyListeners();
     this.log('Device deleted', this.getName());
   }
 
-  /**
-   * Starts the polling interval.
-   * @param {number} interval - Polling interval in seconds.
-   */
   async startPolling(interval) {
     this.homey.clearInterval(this.intervalIdPoll);
     this.log(`start polling ${this.getName()} @${interval} seconds interval`);
     await this.doPoll().catch(this.error);
+    if (this.deleted || this.restarting) return;
+    this.homey.clearInterval(this.intervalIdPoll);
     this.intervalIdPoll = this.homey.setInterval(() => {
       this.doPoll().catch(this.error);
     }, interval * 1000);
   }
 
-  /**
-   * Stops the polling interval.
-   */
   async stopPolling() {
     this.log(`Stop polling ${this.getName()}`);
     this.homey.clearInterval(this.intervalIdPoll);
@@ -193,44 +134,35 @@ class RouterDevice extends Device {
     });
   }
 
-  /**
-   * Restarts the device (re-initializes) after a delay.
-   * @param {number} delay - Delay in milliseconds.
-   */
   async restartDevice(delay) {
     try {
       if (this.restarting) return;
       this.restarting = true;
       await this.stopPolling();
-      // this.destroyListeners();
       if (this.knownDevices && Object.keys(this.knownDevices).length > 0) {
         this.log(`${this.getName()} storing known devices to storage`);
         await this.setStoreValue('knownDevices', this.knownDevices);
       }
       const dly = delay || 2000;
       this.log(`Device will restart in ${dly / 1000} seconds`);
-      // await this.setUnavailable('Device is restarting. Wait a few minutes!');
       await this.wait(dly);
       this.restarting = false;
+      if (this.deleted) return;
       this.onInit().catch(this.error);
     } catch (error) {
       this.error(error);
     }
   }
 
-  /**
-   * Performs a single poll to update device data.
-   */
   async doPoll() {
     try {
       if (this.watchDogCounter <= 0) {
         this.log('watchdog triggered, restarting Homey device now');
-        this.setUnavailable(this.homey.__('device.connectionError')).catch(() => null);
+        this.setUnavailable(this.homey.__('errors.connectionError')).catch(() => null);
         this.restartDevice(60 * 1000).catch(this.error);
         return;
       }
       const now = Date.now();
-      const doQuarterHourlyPoll = (now - this.lastQuarterHourlyPollTm) > 1000 * 60 * 15;
       if (this.busy) {
         this.watchDogCounter -= 1;
         this.skipCounter += 1;
@@ -239,17 +171,18 @@ class RouterDevice extends Device {
       }
       this.busy = true;
       this.skipCounter = 0;
-      // update sysinfo hourly, and backup known devices
-      if (doQuarterHourlyPoll) {
+      if (now - this.lastStoreTm > STORE_INTERVAL) {
+        this.lastStoreTm = now;
         if (this.knownDevices && Object.keys(this.knownDevices).length > 0) {
           this.log(`${this.getName()} storing known devices to storage`);
           await this.setStoreValue('knownDevices', this.knownDevices);
         }
-        const sysInfo = await this.router.getStaticRouterInfo();
-        await this.updateSysInfo(sysInfo);
-        this.lastQuarterHourlyPollTm = now;
       }
-      // get new status and update the devicestate
+      if (now - this.lastSysInfoTm > SYS_INFO_INTERVAL) {
+        const sysInfo = await this.router.getStaticRouterInfo();
+        this.lastSysInfoTm = now;
+        if (await this.updateSysInfo(sysInfo)) this.restartDevice(2 * 1000).catch(this.error);
+      }
       const { routerInfo, attachedDevices } = await this.router.getRouterStatus();
       await this.driver.aggregateAttachedDevices(this, routerInfo, attachedDevices);
       await this.updateHomeyDeviceState({ ...routerInfo });
@@ -263,11 +196,6 @@ class RouterDevice extends Device {
     }
   }
 
-  /**
-   * Sets a capability value if the device has that capability.
-   * @param {string} capability - The capability ID.
-   * @param {*} value - The value to set.
-   */
   async setCapability(capability, value) {
     if (this.hasCapability(capability) && value !== undefined) {
       await this.setCapabilityValue(capability, value)
@@ -277,25 +205,16 @@ class RouterDevice extends Device {
     }
   }
 
-  /**
-   * Calculates network speed based on traffic stats difference.
-   * @param {object} newstats - New router info stats.
-   * @param {object} oldstats - Previous router info stats.
-   * @returns {object} Object containing wanDs and wanUs in kbps.
-   * @example
-   * {
-   *   wanDs: 1500.5, // Download speed in kbps
-   *   wanUs: 500.2   // Upload speed in kbps
-   * }
-   */
+  /** @returns {object} Speeds in Mbit/s. */
   calculateSpeed(newstats, oldstats) {
     try {
       if (!oldstats) return {};
-      // calculate speeds
       const t1 = newstats?.timestamp || (newstats?.localtime ? newstats.localtime.getTime() : 0);
       const t2 = oldstats?.timestamp || (oldstats?.localtime ? oldstats.localtime.getTime() : 0);
-      const deltaTime = t1 - t2; // milliseconds
+      const deltaTime = t1 - t2;
       if (deltaTime <= 0) return {};
+      // Other counters after a WAN failover
+      if (newstats?.wan?.interface !== oldstats?.wan?.interface) return {};
 
       const newRx = newstats?.wan?.stats?.rxBytes || 0;
       const oldRx = oldstats?.wan?.stats?.rxBytes || 0;
@@ -305,13 +224,11 @@ class RouterDevice extends Device {
       let wanDs = Math.round(((8 * (newRx - oldRx)) / deltaTime)) / 1000;
       let wanUs = Math.round(((8 * (newTx - oldTx)) / deltaTime)) / 1000;
 
-      // Calculate packet error rate (errors per minute)
       const getErrors = (stats) => (stats?.rxErrors || 0) + (stats?.rxDrops || 0) + (stats?.txErrors || 0) + (stats?.txDrops || 0);
       const newErrors = getErrors(newstats?.wan?.stats);
       const oldErrors = getErrors(oldstats?.wan?.stats);
       let wanErrorRate = Math.round((newErrors - oldErrors) * (60000 / deltaTime));
 
-      // Handle counter reset (negative speed) or invalid data
       if (wanDs < 0 || Number.isNaN(wanDs)) wanDs = 0;
       if (wanUs < 0 || Number.isNaN(wanUs)) wanUs = 0;
       if (wanErrorRate < 0 || Number.isNaN(wanErrorRate)) wanErrorRate = 0;
@@ -325,13 +242,6 @@ class RouterDevice extends Device {
     }
   }
 
-  /**
-   * Formats uptime in seconds to a readable string (dd hh mm).
-   * @param {number} uptime - Uptime in seconds.
-   * @returns {string} Formatted uptime string.
-   * @example
-   * '12d 5h 30m'
-   */
   parseUptime(uptime) {
     if (!uptime) return '';
     const d = Math.floor(uptime / (3600 * 24));
@@ -340,44 +250,33 @@ class RouterDevice extends Device {
     return `${d}d ${h}h ${m}m`;
   }
 
-  /**
-   * Updates system information settings if changed.
-   * @param {object} sysInfo - System information object.
-   */
+  /** @returns {Promise<boolean>} True if a role changed, which needs other capabilities. */
   async updateSysInfo(sysInfo) {
-    const currentSettings = { ...this.getSettings() };
-    const newSysInfo = Object.fromEntries(Object.entries(sysInfo).map(([key, value]) => [key, typeof value === 'boolean' ? value : String(value)]));
-    let sysInfoChanged = false;
-    Object.entries(newSysInfo).forEach((entry) => {
-      if (currentSettings[entry[0]] && (currentSettings[entry[0]] !== entry[1])) {
-        this.log(`${this.getName()} updating sysInfo`, entry[0], entry[1]);
-        sysInfoChanged = true;
-      }
-    });
-    if (sysInfoChanged) {
-      this.setSettings(newSysInfo).catch(this.error);
-      this.restartDevice(2 * 1000).catch(this.error);
+    const current = this.getSettings();
+    const changed = {};
+    for (const key of SYS_INFO_KEYS) {
+      const value = key === 'name' ? sysInfo.hostname : sysInfo[key];
+      if (value && String(value) !== current[key]) changed[key] = String(value);
     }
+    const roles = ROLE_KEYS.filter((key) => !!sysInfo[key] !== !!current[key]);
+    for (const key of roles) changed[key] = !!sysInfo[key];
+    if (Object.keys(changed).length > 0) {
+      this.log(`${this.getName()} updating sysInfo`, changed);
+      await this.setSettings(changed);
+    }
+    return roles.length > 0;
   }
 
-  /**
-   * Updates the Homey device capabilities based on router info.
-   * @param {object} data
-   * @param {object} data.routerInfo - Current router information.
-   * @param {Array} data.attachedDevices - List of attached devices.
-   */
   async updateHomeyDeviceState(routerInfo) {
     try {
-      // Update history for speed calculation (avg over min 30s)
       const now = routerInfo.timestamp || (routerInfo.localtime ? routerInfo.localtime.getTime() : Date.now());
       const currentStat = {
         timestamp: routerInfo.timestamp,
         localtime: routerInfo.localtime,
-        wan: { stats: routerInfo.wan?.stats },
+        wan: { stats: routerInfo.wan?.stats, interface: routerInfo.wan?.interface },
       };
       this.routerStatsHistory.push(currentStat);
 
-      // Find comparison stats (at least 30s ago)
       let oldStat = null;
       for (let i = this.routerStatsHistory.length - 2; i >= 0; i--) {
         const stat = this.routerStatsHistory[i];
@@ -388,18 +287,15 @@ class RouterDevice extends Device {
         }
       }
 
-      // Fallback to oldest if no stat >= 30s is found
       if (!oldStat && this.routerStatsHistory.length > 1) {
         oldStat = this.routerStatsHistory[0];
       }
 
-      // Prune history (keep max 60s)
       this.routerStatsHistory = this.routerStatsHistory.filter((s) => {
         const t = s.timestamp || (s.localtime ? s.localtime.getTime() : 0);
         return now - t < 60000;
       });
 
-      // Store SSIDs for use in flow card autocomplete
       if (routerInfo.wifi) {
         const interfaces = [];
         const radios = [];
@@ -407,7 +303,7 @@ class RouterDevice extends Device {
           let band = 'Unknown';
           if (radio.frequency) {
             if (radio.frequency < 3000) band = '2.4GHz';
-            else if (radio.frequency < 6000) band = '5GHz';
+            else if (radio.frequency < 5925) band = '5GHz';
             else band = '6GHz';
           }
           radios.push({
@@ -448,30 +344,24 @@ class RouterDevice extends Device {
         measure_upload_speed: speeds.wanUs || 0,
         measure_packet_errors: speeds.wanErrorRate || 0,
       };
-      const wifi24 = routerInfo.wifi.find((wifi) => wifi.frequency < 2500);
-      const wifiStates24 = {
-        'measure_attached_devices.wifi_2_4': wifi24?.clientCount || 0,
-        'measure_data_rate.2_4': (wifi24?.bitrate || 0) / 1000,
-        'measure_signal_strength.tx_2_4': wifi24?.txPower ?? null,
-        'measure_signal_strength.noise_2_4': wifi24?.noise ?? null,
-        'measure_signal_strength.snr_2_4': wifi24?.snr ?? null,
-      };
-      const wifi5 = routerInfo.wifi.find((wifi) => wifi.frequency > 5000 && wifi.frequency < 5900);
-      const wifiStates5 = {
-        'measure_attached_devices.wifi_5': wifi5?.clientCount || 0,
-        'measure_data_rate.5': (wifi5?.bitrate || 0) / 1000,
-        'measure_signal_strength.tx_5': wifi5?.txPower ?? null,
-        'measure_signal_strength.noise_5': wifi5?.noise ?? null,
-        'measure_signal_strength.snr_5': wifi5?.snr ?? null,
+      const wifiStates = (suffix, min, max) => {
+        const radio = routerInfo.wifi.find((wifi) => wifi.frequency >= min && wifi.frequency < max);
+        return {
+          [`measure_attached_devices.wifi_${suffix}`]: radio?.clientCount || 0,
+          [`measure_data_rate.${suffix}`]: (radio?.bitrate || 0) / 1000,
+          [`measure_signal_strength.tx_${suffix}`]: radio?.txPower ?? null,
+          [`measure_signal_strength.noise_${suffix}`]: radio?.noise ?? null,
+          [`measure_signal_strength.snr_${suffix}`]: radio?.snr ?? null,
+        };
       };
       const capabilityStates = {
         ...commonStates,
         ...dhcpStates,
         ...routerStates,
-        ...wifiStates24,
-        ...wifiStates5,
+        ...wifiStates('2_4', 2400, 2500),
+        ...wifiStates('5', 5000, 5925),
+        ...wifiStates('6', 5925, 7200),
       };
-      // set the capabilities
       Object.entries(capabilityStates).forEach((entry) => {
         this.setCapability(entry[0], entry[1]).catch(this.error);
       });
@@ -480,179 +370,86 @@ class RouterDevice extends Device {
     }
   }
 
-  // condition flow card helpers
-  async deviceIsOnline(args, source) {
+  // Runs a router command; errors are logged and shown to the user in their language
+  async runCommand(description, command) {
+    this.log(`${this.getName()} ${description}`);
     try {
-      if (!this.router || !this.knownDevices) throw Error('Router not ready');
-      const mac = args.mac && args.mac.name ? args.mac.name : args.mac;
-      const connected = this.knownDevices[mac]?.connected;
-      return !!connected;
+      if (!this.router) throw Object.assign(Error('Router not ready'), { code: 'connectionError' });
+      await command(this.router);
+      return true;
     } catch (error) {
-      this.error(`${this.getName()}`, error && error.message);
-      throw error;
+      this.error(description, error);
+      throw Error(this.driver.translateError(error));
     }
   }
 
-  // trigger flow card helpers
+  async deviceIsOnline(args) {
+    if (!this.knownDevices) throw Error(this.homey.__('errors.connectionError'));
+    return !!this.knownDevices[args.mac?.name || args.mac]?.connected;
+  }
 
-  /**
-   * Reboots the router.
-   * @param {object} args - Flow arguments.
-   * @param {object} source - Source of the command.
-   * @returns {Promise<boolean>} True if command sent.
-   */
   async reboot(args, source) {
-    try {
-      if (!this.router) throw Error('Router not ready');
-      this.log(`${this.getName()} reboot command sent by ${source}`);
-      await this.router.reboot();
-      return true;
-    } catch (error) {
-      this.error(`${this.getName()}`, error && error.message);
-      throw error;
-    }
+    return this.runCommand(`reboot by ${source}`, (router) => router.reboot());
   }
 
-  /**
-   * Sends a Wake-on-LAN packet.
-   * @param {object} args - Flow arguments.
-   * @param {object} source - Source of the command.
-   * @returns {Promise<boolean>} True if command sent.
-   */
   async wol(args, source) {
-    try {
-      if (!this.router) throw Error('Router not ready');
-      const mac = args.mac && args.mac.name ? args.mac.name : args.mac;
-      this.log(`${this.getName()} WOL command sent to ${mac} by ${source}`);
-      await this.router.wakeOnLan(mac, args.password);
-      return true;
-    } catch (error) {
-      this.error(`${this.getName()}`, error && error.message);
-      throw error;
-    }
+    const mac = args.mac?.name || args.mac;
+    return this.runCommand(`WOL to ${mac} by ${source}`, (router) => router.wakeOnLan(mac, args.password));
   }
 
-  /**
-   * Forces a refresh of traffic statistics.
-   * @param {object} args - Flow arguments.
-   * @param {object} source - Source of the command.
-   * @returns {Promise<boolean>} True if command sent.
-   */
   async getTrafficStats(args, source) {
-    if (!this.router) throw Error('Router not ready');
-    this.log(`${this.getName()} getTrafficStats command sent by ${source}`);
-    await this.router.commitNlbwmonDatabase();
-    this.doPoll().catch(this.error);
-    return true;
+    return this.runCommand(`refresh traffic by ${source}`, async (router) => {
+      router.forceTrafficRefresh();
+      this.doPoll().catch(this.error);
+    });
   }
 
-  /**
-   * Enables or disables a WiFi network.
-   * @param {object} args - Flow arguments.
-   * @param {object} source - Source of the command.
-   * @returns {Promise<boolean>} True if command sent.
-   */
   async setWifi(args, source) {
-    try {
-      if (!this.router) throw Error('Router not ready');
-      let { ssid } = args;
-      let radioDevice = null;
-      if (args.ssid && typeof args.ssid === 'object') {
-        ssid = args.ssid.ssid || args.ssid.name;
-        radioDevice = args.ssid.device;
-      }
-      const { enabled } = args;
-      const deviceLog = radioDevice ? ` on ${radioDevice}` : '';
-      this.log(`${this.getName()} setWifi ${ssid}${deviceLog} to ${enabled} by ${source}`);
-      await this.router.setWifiState(ssid, enabled === 'on' || enabled === true, radioDevice);
-      return true;
-    } catch (error) {
-      this.error(`${this.getName()}`, error && error.message);
-      throw error;
-    }
+    const ssid = args.ssid?.ssid || args.ssid?.name || args.ssid;
+    const radio = args.ssid?.device || null;
+    const enabled = args.enabled === 'on' || args.enabled === true;
+    return this.runCommand(`setWifi ${ssid} ${radio || ''} to ${enabled} by ${source}`, (router) => router.setWifiState(ssid, enabled, radio));
   }
 
-  /**
-   * Enables or disables a WiFi radio.
-   * @param {object} args - Flow arguments.
-   * @param {object} source - Source of the command.
-   * @returns {Promise<boolean>} True if command sent.
-   */
   async setRadio(args, source) {
-    try {
-      if (!this.router) throw Error('Router not ready');
-      const { radio, enabled } = args;
-      this.log(`${this.getName()} setRadio ${radio} to ${enabled} by ${source}`);
-      await this.router.setRadioState(radio, enabled === 'on' || enabled === true);
-      return true;
-    } catch (error) {
-      this.error(`${this.getName()}`, error && error.message);
-      throw error;
-    }
+    const radio = args.radio?.name || args.radio;
+    const enabled = args.enabled === 'on' || args.enabled === true;
+    return this.runCommand(`setRadio ${radio} to ${enabled} by ${source}`, (router) => router.setRadioState(radio, enabled));
   }
 
-  /**
-   * Sets access for a device (block or allow).
-   * @param {object} args - Flow arguments.
-   * @param {object} source - Source of the command.
-   * @returns {Promise<boolean>} True if command sent.
-   */
+  /** @param {object} args - mac, state ('block' or 'allow') and blockType ('wan', 'lan' or 'all'). */
   async setDevice(args, source) {
-    try {
-      if (!this.router) throw Error('Router not ready');
-      const mac = args.mac && args.mac.name ? args.mac.name : args.mac;
-      const { state, blockType } = args;
-      this.log(`${this.getName()} setDevice ${mac} to ${state} (${blockType || 'wan'}) by ${source}`);
-      await this.router.setDevice(mac, state, blockType);
-      return true;
-    } catch (error) {
-      this.error(`${this.getName()}`, error && error.message);
-      throw error;
-    }
+    const mac = args.mac?.name || args.mac;
+    const { state, blockType } = args;
+    return this.runCommand(`setDevice ${mac} to ${state} (${blockType || 'wan'}) by ${source}`, (router) => router.setDevice(mac, state, blockType));
   }
 
-  // flow condition handler from app.js
   async handleFlowCondition({ condition, args }) {
     if (this[condition]) return this[condition](args, 'flow');
     throw Error('condition not found');
   }
 
-  // flow action handler from app.js
   async handleFlowAction({ action, args }) {
     if (this[action]) return this[action](args, 'flow');
     throw Error('action not found');
   }
 
-  // homey device listeners
-  /**
-   * Registers capability listeners.
-   */
-  async registerListeners() {
-    if (this.listenersSet) return;
+  registerListeners() {
+    if (this.onKnownDevicesChanged) return;
     this.onKnownDevicesChanged = (knownDevices) => {
-      this.knownDevices = {};
-      for (const d of knownDevices) {
-        this.knownDevices[d.mac] = d;
-      }
+      this.knownDevices = Object.fromEntries(knownDevices.map((d) => [d.mac, d]));
     };
-    this.registerCapabilityListener('button.traffic_refresh', async () => {
-      await this.getTrafficStats({}, 'button');
-    });
     this.driver.on('knownDevices', this.onKnownDevicesChanged);
-    this.listenersSet = true;
     this.log(`${this.getName()} ready setting up listeners`);
   }
 
-  // remove listeners NEEDS TO BE ADAPTED
-  /**
-   * Destroys listeners and logs out from the router.
-   */
   async destroyListeners() {
     try {
       this.log('removing listeners', this.getName());
       if (this.router) await this.router.logout();
       if (this.onKnownDevicesChanged) {
         this.driver.removeListener('knownDevices', this.onKnownDevicesChanged);
+        this.onKnownDevicesChanged = null;
       }
     } catch (error) {
       this.error(error);

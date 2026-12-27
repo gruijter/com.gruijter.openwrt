@@ -9,7 +9,7 @@ Inzien en loggen:
 - status van internetverbinding, upload-/downloadsnelheid en pakketfouten
 - CPU- en geheugengebruik van de router
 - verbindingsstatus van aangesloten apparaten
-- WiFi-kwaliteit (Signaal, SNR, MCS, Kanaalbreedte), bandbreedte en dominant protocol per apparaat
+- WiFi-kwaliteit (Signaal, SNR, MCS, Kanaalbreedte), bandbreedte per apparaat
 - Energieverbruik per apparaat
 
 Reageer op:
@@ -27,7 +27,7 @@ Doe:
 
 
 Routerapparaat instellen in Homey:
-De app is bedoeld voor OpenWRT-routers die in Router-modus werken. U kunt OpenWRT-routers toevoegen die zijn geconfigureerd in Access Point (AP)-modus voor betere/snellere detectie van wifi-apparaten in uw huis. Uw Homey moet verbonden zijn binnen het LAN-gedeelte van de router, niet van buitenaf (WAN). Bij het opstarten van de app zal Homey proberen automatisch verkeersstatistieken (upload-/downloadsnelheid) in te schakelen door het nlbwmon-pakket te installeren.
+De app is bedoeld voor OpenWRT-routers die in Router-modus werken. U kunt OpenWRT-routers toevoegen die zijn geconfigureerd in Access Point (AP)-modus voor betere/snellere detectie van wifi-apparaten in uw huis. Uw Homey moet verbonden zijn binnen het LAN-gedeelte van de router, niet van buitenaf (WAN). Bij het opstarten van de app zal Homey proberen automatisch verkeersstatistieken (upload-/downloadsnelheid) in te schakelen door de pakketten nlbwmon en etherwake te installeren.
 
 Aanwezigheidsdetectie:
 Na het toevoegen van uw router aan Homey, kunt u beginnen met het toevoegen van de mobiele of vaste apparaten die u wilt volgen voor aanwezigheid.

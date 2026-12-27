@@ -141,7 +141,7 @@
         "ko": "링크 속도 (Mb/s)",
         "ar": "سرعة الرابط (Mb/s)"
       },
-      "example": "100 MB/s"
+      "example": "100 Mb/s"
     },
     {
       "name": "wifiSsid",

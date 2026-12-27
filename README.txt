@@ -9,7 +9,7 @@ See and log:
 - internet connection status, upload/download speed and packet errors
 - CPU and memory utilization of the router
 - connection status of attached devices
-- WiFi quality (Signal, SNR, MCS, Channel Width), bandwidth and dominant protocol per device
+- WiFi quality (Signal, SNR, MCS, Channel Width), bandwidth per device
 - Energy use per device
 
 Act on:
@@ -27,7 +27,7 @@ Do:
 
 
 Router device setup in Homey:
-The app is intended for OpenWRT routers that work in Router mode. You can add OpenWRT routers that are configured in Access Point (AP) mode for better/faster detection of wifi devices throughout your house.Your Homey should be connected inside the LAN part of the router, not from outside (WAN). On app startup, Homey will try to automatically enable traffic statistics (up/download speed) by installing the nlbwmon package.
+The app is intended for OpenWRT routers that work in Router mode. You can add OpenWRT routers that are configured in Access Point (AP) mode for better/faster detection of wifi devices throughout your house.Your Homey should be connected inside the LAN part of the router, not from outside (WAN). On app startup, Homey will try to automatically enable traffic statistics (up/download speed) by installing the nlbwmon and etherwake packages.
 
 Presence detection:
 After adding your router to Homey, you can start adding the mobile or fixed devices that you want to track for presence.

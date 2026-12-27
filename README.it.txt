@@ -9,7 +9,7 @@ Vedi e registra:
 - stato della connessione internet, velocità di upload/download ed errori dei pacchetti
 - utilizzo di CPU e memoria del router
 - stato di connessione dei dispositivi collegati
-- qualità WiFi (Segnale, SNR, MCS, Larghezza canale), larghezza di banda e protocollo dominante per dispositivo
+- qualità WiFi (Segnale, SNR, MCS, Larghezza canale), larghezza di banda per dispositivo
 - consumo energetico per dispositivo
 
 Agisci su:
@@ -26,7 +26,7 @@ Fai:
 - riavvia il router
 
 Configurazione del dispositivo router in Homey:
-L'app è destinata ai router OpenWRT che funzionano in modalità Router. Puoi aggiungere router OpenWRT configurati in modalità Access Point (AP) per un rilevamento migliore/più veloce dei dispositivi wifi in tutta la casa. Il tuo Homey dovrebbe essere collegato all'interno della parte LAN del router, non dall'esterno (WAN). All'avvio dell'app, Homey proverà ad abilitare automaticamente le statistiche del traffico (velocità di upload/download) installando il pacchetto nlbwmon.
+L'app è destinata ai router OpenWRT che funzionano in modalità Router. Puoi aggiungere router OpenWRT configurati in modalità Access Point (AP) per un rilevamento migliore/più veloce dei dispositivi wifi in tutta la casa. Il tuo Homey dovrebbe essere collegato all'interno della parte LAN del router, non dall'esterno (WAN). All'avvio dell'app, Homey proverà ad abilitare automaticamente le statistiche del traffico (velocità di upload/download) installando i pacchetti nlbwmon ed etherwake.
 
 Rilevamento della presenza:
 Dopo aver aggiunto il tuo router a Homey, puoi iniziare ad aggiungere i dispositivi mobili o fissi che desideri tracciare per la presenza.

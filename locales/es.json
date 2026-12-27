@@ -1,0 +1,14 @@
+{
+  "errors": {
+    "connectionError": "No se puede conectar con el router.",
+    "authFailed": "Usuario o contraseña incorrectos.",
+    "incompleteResponse": "El router dio una respuesta incompleta.",
+    "commandFailed": "El router no pudo hacer esto.",
+    "ssidNotFound": "Red WiFi no encontrada.",
+    "radioNotFound": "Radio WiFi no encontrada.",
+    "noFirewall": "Este router no tiene un cortafuegos activo.",
+    "invalidMac": "Dirección MAC no válida.",
+    "invalidPassword": "Contraseña de WakeOnLan no válida.",
+    "routerNotFound": "Router no encontrado."
+  }
+}

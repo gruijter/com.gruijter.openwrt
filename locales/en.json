@@ -1,1 +1,14 @@
-{}
+{
+  "errors": {
+    "connectionError": "Can't connect to the router.",
+    "authFailed": "Wrong username or password.",
+    "incompleteResponse": "The router gave an incomplete answer.",
+    "commandFailed": "The router could not do this.",
+    "ssidNotFound": "WiFi network not found.",
+    "radioNotFound": "WiFi radio not found.",
+    "noFirewall": "This router has no active firewall.",
+    "invalidMac": "Invalid MAC address.",
+    "invalidPassword": "Invalid WakeOnLan password.",
+    "routerNotFound": "Router not found."
+  }
+}
