@@ -33,7 +33,7 @@ Aanwezigheidsdetectie:
 Na het toevoegen van uw router aan Homey, kunt u beginnen met het toevoegen van de mobiele of vaste apparaten die u wilt volgen voor aanwezigheid.
 
 Energiemonitoring:
-Na het toevoegen van uw router aan Homey, kunt u extra apparaten toevoegen die u wilt monitoren op stroomverbruik, bijv. uw TV of printer. Voer in de geavanceerde apparaatinstellingen het geschatte / gemiddelde stroomverbruik van het apparaat in wanneer het UIT of AAN staat. Wanneer u nu uw TV aanzet, ziet u dat het geschatte vermogen wordt opgenomen in het Homey Energie-tabblad.
+Na het toevoegen van uw router aan Homey, kunt u extra apparaten toevoegen die u wilt monitoren op stroomverbruik, bijv. uw TV of printer. Voer in de geavanceerde apparaatinstellingen het geschatte / gemiddelde stroomverbruik van het apparaat in wanneer het UIT of AAN staat. Wanneer u nu uw TV aanzet, ziet u dat het geschatte vermogen wordt opgenomen in het Homey Energie-tabblad. Is het apparaat uitgesloten van Energie, neem het dan eerst op via de instellingen.
 
 Ondersteunde routers:
 Deze app is ontwikkeld en getest op Netgear R7800 routers die draaien op recente OpenWRT versies (22.03 en nieuwer). Het zou compatibel moeten zijn met de meeste routers die OpenWRT firmware 21.02 of hoger draaien.

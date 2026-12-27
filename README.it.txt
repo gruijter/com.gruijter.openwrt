@@ -32,7 +32,7 @@ Rilevamento della presenza:
 Dopo aver aggiunto il tuo router a Homey, puoi iniziare ad aggiungere i dispositivi mobili o fissi che desideri tracciare per la presenza.
 
 Monitoraggio dell'energia:
-Dopo aver aggiunto il tuo router a Homey, puoi aggiungere ulteriori dispositivi che desideri monitorare per l'energia, ad es. la tua TV o stampante. Nelle impostazioni avanzate del dispositivo inserisci il consumo energetico stimato / medio del dispositivo quando è SPENTO o ACCESO. Ora, quando accendi la tua TV, vedrai che la potenza stimata è inclusa nella scheda Energia di Homey.
+Dopo aver aggiunto il tuo router a Homey, puoi aggiungere ulteriori dispositivi che desideri monitorare per l'energia, ad es. la tua TV o stampante. Nelle impostazioni avanzate del dispositivo inserisci il consumo energetico stimato / medio del dispositivo quando è SPENTO o ACCESO. Ora, quando accendi la tua TV, vedrai che la potenza stimata è inclusa nella scheda Energia di Homey. Se il dispositivo è escluso da Energia, includilo prima nelle sue impostazioni.
 
 Router supportati:
 Questa app è stata sviluppata e testata su router Netgear R7800 con versioni recenti di OpenWRT (22.03 e successive). Dovrebbe essere compatibile con la maggior parte dei router con firmware OpenWRT 21.02 o superiore.

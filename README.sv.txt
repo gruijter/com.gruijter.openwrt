@@ -32,7 +32,7 @@ Närvarodetektering:
 Efter att ha lagt till din router i Homey kan du börja lägga till de mobila eller fasta enheter som du vill spåra för närvaro.
 
 Energimonitorering:
-Efter att ha lagt till din router i Homey kan du lägga till ytterligare enheter som du vill övervaka för ström, t.ex. din TV eller skrivare. I avancerade enhetsinställningar anger du den uppskattade / genomsnittliga strömförbrukningen för enheten när den är AV eller PÅ. När du nu slår på din TV kommer du att se att den uppskattade effekten ingår i Homey Energi-fliken.
+Efter att ha lagt till din router i Homey kan du lägga till ytterligare enheter som du vill övervaka för ström, t.ex. din TV eller skrivare. I avancerade enhetsinställningar anger du den uppskattade / genomsnittliga strömförbrukningen för enheten när den är AV eller PÅ. När du nu slår på din TV kommer du att se att den uppskattade effekten ingår i Homey Energi-fliken. Om enheten är undantagen från Energi, inkludera den först i dess inställningar.
 
 Stödda routrar:
 Denna app har utvecklats och testats på Netgear R7800-routrar som kör nyare OpenWRT-versioner (22.03 och nyare). Den bör vara kompatibel med de flesta routrar som kör OpenWRT firmware 21.02 eller högre.

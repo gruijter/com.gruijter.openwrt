@@ -32,7 +32,7 @@ Détection de présence :
 Après avoir ajouté votre routeur à Homey, vous pouvez commencer à ajouter les appareils mobiles ou fixes que vous souhaitez suivre pour la présence.
 
 Surveillance énergétique :
-Après avoir ajouté votre routeur à Homey, vous pouvez ajouter des appareils supplémentaires que vous souhaitez surveiller pour la consommation, par ex. votre TV ou imprimante. Dans les paramètres avancés de l'appareil, entrez la consommation électrique estimée / moyenne de l'appareil lorsqu'il est ÉTEINT ou ALLUMÉ. Maintenant, lorsque vous allumez votre TV, vous verrez que la puissance estimée est incluse dans l'onglet Énergie de Homey.
+Après avoir ajouté votre routeur à Homey, vous pouvez ajouter des appareils supplémentaires que vous souhaitez surveiller pour la consommation, par ex. votre TV ou imprimante. Dans les paramètres avancés de l'appareil, entrez la consommation électrique estimée / moyenne de l'appareil lorsqu'il est ÉTEINT ou ALLUMÉ. Maintenant, lorsque vous allumez votre TV, vous verrez que la puissance estimée est incluse dans l'onglet Énergie de Homey. Si l'appareil est exclu d'Énergie, incluez-le d'abord dans ses paramètres.
 
 Routeurs supportés :
 Cette application a été développée et testée sur des routeurs Netgear R7800 exécutant des versions récentes d'OpenWRT (22.03 et plus récentes). Elle devrait être compatible avec la plupart des routeurs exécutant le firmware OpenWRT 21.02 ou supérieur.

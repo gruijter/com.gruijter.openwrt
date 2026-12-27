@@ -2158,6 +2158,9 @@
         "ar": "جهاز"
       },
       "class": "sensor",
+      "energy": {
+        "excludedByDefault": true
+      },
       "capabilities": [],
       "capabilitiesOptions": {
         "onoff.block_wan": {

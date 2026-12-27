@@ -32,7 +32,7 @@ Tilstedeværelsesdetektion:
 Efter at have tilføjet din router til Homey, kan du begynde at tilføje de mobile eller faste enheder, du vil spore for tilstedeværelse.
 
 Energiovervågning:
-Efter at have tilføjet din router til Homey, kan du tilføje yderligere enheder, som du vil overvåge for strøm, f.eks. dit TV eller printer. I avancerede enhedsindstillinger indtastes det estimerede / gennemsnitlige strømforbrug for enheden, når den er SLUKKET eller TÆNDT. Når du nu tænder dit TV, vil du se, at det estimerede strømforbrug er inkluderet i Homey Energi-fanen.
+Efter at have tilføjet din router til Homey, kan du tilføje yderligere enheder, som du vil overvåge for strøm, f.eks. dit TV eller printer. I avancerede enhedsindstillinger indtastes det estimerede / gennemsnitlige strømforbrug for enheden, når den er SLUKKET eller TÆNDT. Når du nu tænder dit TV, vil du se, at det estimerede strømforbrug er inkluderet i Homey Energi-fanen. Hvis enheden er udelukket fra Energi, skal du først medtage den i dens indstillinger.
 
 Understøttede routere:
 Denne app er udviklet og testet på Netgear R7800-routere, der kører nyere OpenWRT-versioner (22.03 og nyere). Den bør være kompatibel med de fleste routere, der kører OpenWRT-firmware 21.02 eller højere.

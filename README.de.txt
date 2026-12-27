@@ -33,7 +33,7 @@ Anwesenheitserkennung:
 Nachdem Sie Ihren Router zu Homey hinzugefügt haben, können Sie mobile oder feste Geräte hinzufügen, die Sie auf Anwesenheit überwachen möchten.
 
 Energieüberwachung:
-Nachdem Sie Ihren Router zu Homey hinzugefügt haben, können Sie weitere Geräte hinzufügen, deren Stromverbrauch Sie überwachen möchten, z. B. Ihren Fernseher oder Drucker. Geben Sie in den erweiterten Geräteeinstellungen den geschätzten / durchschnittlichen Stromverbrauch des Geräts ein, wenn es AUS oder EIN ist. Wenn Sie nun Ihren Fernseher einschalten, sehen Sie, dass der geschätzte Stromverbrauch im Homey Energie-Tab enthalten ist.
+Nachdem Sie Ihren Router zu Homey hinzugefügt haben, können Sie weitere Geräte hinzufügen, deren Stromverbrauch Sie überwachen möchten, z. B. Ihren Fernseher oder Drucker. Geben Sie in den erweiterten Geräteeinstellungen den geschätzten / durchschnittlichen Stromverbrauch des Geräts ein, wenn es AUS oder EIN ist. Wenn Sie nun Ihren Fernseher einschalten, sehen Sie, dass der geschätzte Stromverbrauch im Homey Energie-Tab enthalten ist. Ist das Gerät von Energie ausgeschlossen, schließen Sie es zuerst in den Einstellungen ein.
 
 Unterstützte Router:
 Diese App wurde auf Netgear R7800 Routern mit aktuellen OpenWRT-Versionen (22.03 und neuer) entwickelt und getestet. Sie sollte mit den meisten Routern kompatibel sein, auf denen OpenWRT-Firmware 21.02 oder höher läuft.
