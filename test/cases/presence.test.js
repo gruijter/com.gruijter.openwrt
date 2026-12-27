@@ -78,3 +78,43 @@ test('offline after: per device, never shorter than two polls', () => {
   };
   assert.deepStrictEqual([undefined, 200, 1].map(secondsOnline), [75, 200, 30]);
 });
+
+/** Polls the main router (with its own WiFi) and an access point; returns when connection and router change. */
+const follow = (id, mac, seconds, state) => {
+  const [ap, main] = [new Router({ deviceCacheTTL: 75 }), new Router({ deviceCacheTTL: 75 })];
+  const wifi = (inactive = 0) => ({
+    mac, source: 'iwinfo+arp', interface: 'wlan0', signal: -60, inactiveTime: inactive, arpState: 'REACHABLE',
+  });
+  const result = [];
+  let last;
+  for (let s = -30; s <= seconds; s += 15) {
+    const { onAp, onMain, arpState } = state(s);
+    const mainList = list(main, [onMain ? wifi() : {
+      mac, source: 'arp', interface: 'br-lan', arpState,
+    }], [[mac, onMain ? 'wlan0' : 'lan1']]);
+    mainList.filter((d) => !d.wifi).forEach((d) => Object.assign(d, { connectedVia: 'shared-port' }));
+    const apList = list(ap, onAp ? [{ ...wifi(), source: 'iwinfo' }] : [], []);
+    Router.aggregateDevices({ routerId: `ap${id}`, routerName: 'ap' }, apList);
+    const device = Router.aggregateDevices({ routerId: `main${id}`, routerName: 'main', isInternetRouter: true }, mainList).find((d) => d.mac === mac.toUpperCase());
+    const text = device.connected ? `${device.connectedVia} ${device.routerName}` : 'offline';
+    if (text !== last) result.push(`${s} ${text}`);
+    last = text;
+    advance(15);
+  }
+  advance(3600);
+  return result;
+};
+
+test('roaming from the WiFi of the main router to an access point', () => {
+  const state = (s) => ({ onMain: s < 0, onAp: s >= 0, arpState: 'REACHABLE' });
+  assert.deepStrictEqual(follow(6, 'aa:00:00:00:00:06', 300, state), ['-30 wifi main', '15 wifi ap']);
+});
+
+test('main router only: WiFi to cable, a short WiFi drop and leaving', () => {
+  const cable = (s) => ({ onMain: s < 0, arpState: 'REACHABLE' });
+  assert.deepStrictEqual(follow(7, 'aa:00:00:00:00:07', 300, cable), ['-30 wifi main', '60 shared-port main']);
+  const drop = (s) => ({ onMain: s < 0 || s >= 30, arpState: 'STALE' });
+  assert.deepStrictEqual(follow(8, 'aa:00:00:00:00:08', 120, drop), ['-30 wifi main']);
+  const leaves = (s) => ({ onMain: s < 0, arpState: s < 30 ? 'REACHABLE' : 'STALE' });
+  assert.deepStrictEqual(follow(9, 'aa:00:00:00:00:09', 300, leaves), ['-30 wifi main', '60 offline']);
+});
