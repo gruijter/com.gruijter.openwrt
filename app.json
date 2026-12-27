@@ -345,6 +345,314 @@
       },
       {
         "title": {
+          "en": "A device moved to another access point",
+          "nl": "Een apparaat is van accesspoint gewisseld",
+          "da": "En enhed skiftede adgangspunkt",
+          "de": "Ein Gerät hat den Access Point gewechselt",
+          "es": "Un dispositivo cambió de punto de acceso",
+          "fr": "Un appareil a changé de point d'accès",
+          "it": "Un dispositivo ha cambiato punto di accesso",
+          "no": "En enhet byttet tilgangspunkt",
+          "sv": "En enhet bytte åtkomstpunkt",
+          "pl": "Urządzenie zmieniło punkt dostępu",
+          "ru": "Устройство сменило точку доступа",
+          "ko": "기기가 다른 액세스 포인트로 이동함",
+          "ar": "انتقل جهاز إلى نقطة وصول أخرى"
+        },
+        "highlight": true,
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=router&capabilities=measure_attached_devices"
+          }
+        ],
+        "tokens": [
+          {
+            "name": "mac",
+            "type": "string",
+            "title": {
+              "en": "mac",
+              "nl": "mac",
+              "de": "MAC",
+              "da": "MAC",
+              "es": "MAC",
+              "fr": "MAC",
+              "it": "MAC",
+              "no": "MAC",
+              "sv": "MAC",
+              "pl": "MAC",
+              "ru": "MAC",
+              "ko": "MAC",
+              "ar": "MAC"
+            },
+            "example": "AA:BB:CC:DD:EE:FF"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "title": {
+              "en": "name",
+              "nl": "naam",
+              "de": "Name",
+              "da": "navn",
+              "es": "nombre",
+              "fr": "nom",
+              "it": "nome",
+              "no": "navn",
+              "sv": "namn",
+              "pl": "nazwa",
+              "ru": "имя",
+              "ko": "이름",
+              "ar": "الاسم"
+            },
+            "example": "iPhone"
+          },
+          {
+            "name": "ip",
+            "type": "string",
+            "title": {
+              "en": "ip",
+              "nl": "ip",
+              "de": "IP",
+              "da": "IP",
+              "es": "IP",
+              "fr": "IP",
+              "it": "IP",
+              "no": "IP",
+              "sv": "IP",
+              "pl": "IP",
+              "ru": "IP",
+              "ko": "IP",
+              "ar": "IP"
+            },
+            "example": "10.0.0.10"
+          },
+          {
+            "name": "routerName",
+            "type": "string",
+            "title": {
+              "en": "router name",
+              "nl": "routernaam",
+              "da": "routernavn",
+              "de": "Routername",
+              "es": "Nombre del router",
+              "fr": "Nom du routeur",
+              "it": "Nome del router",
+              "no": "routernavn",
+              "sv": "Routernamn",
+              "pl": "nazwa routera",
+              "ru": "имя маршрутизатора",
+              "ko": "라우터 이름",
+              "ar": "اسم الراوتر"
+            },
+            "example": "OpenWRT-Router"
+          },
+          {
+            "name": "previousRouterName",
+            "type": "string",
+            "title": {
+              "en": "previous router name",
+              "nl": "vorige routernaam",
+              "da": "tidligere routernavn",
+              "de": "vorheriger Routername",
+              "es": "nombre del router anterior",
+              "fr": "nom du routeur précédent",
+              "it": "nome del router precedente",
+              "no": "forrige ruternavn",
+              "sv": "föregående routernamn",
+              "pl": "poprzednia nazwa routera",
+              "ru": "имя предыдущего маршрутизатора",
+              "ko": "이전 라우터 이름",
+              "ar": "اسم الراوتر السابق"
+            },
+            "example": "Router 1"
+          },
+          {
+            "name": "port",
+            "type": "string",
+            "title": {
+              "en": "port",
+              "nl": "poort",
+              "da": "port",
+              "de": "Port",
+              "es": "Puerto",
+              "fr": "Port",
+              "it": "porta",
+              "no": "port",
+              "sv": "port",
+              "pl": "port",
+              "ru": "порт",
+              "ko": "포트",
+              "ar": "منفذ"
+            },
+            "example": "lan3"
+          },
+          {
+            "name": "linkSpeed",
+            "type": "number",
+            "title": {
+              "en": "Link speed (Mb/s)",
+              "nl": "Link-snelheid (Mb/s)",
+              "da": "Linkhastighed (Mb/s)",
+              "de": "Link-Geschwindigkeit (Mb/s)",
+              "es": "Velocidad de enlace (Mb/s)",
+              "fr": "Vitesse du lien (Mb/s)",
+              "it": "Velocità del link (Mb/s)",
+              "no": "Lenkehastighet (Mb/s)",
+              "sv": "Länkhastighet (Mb/s)",
+              "pl": "Prędkość łącza (Mb/s)",
+              "ru": "Скорость канала (Mb/s)",
+              "ko": "링크 속도 (Mb/s)",
+              "ar": "سرعة الرابط (Mb/s)"
+            },
+            "example": "100"
+          },
+          {
+            "name": "wifiSsid",
+            "type": "string",
+            "title": {
+              "en": "wifi ssid",
+              "nl": "wifi SSID",
+              "de": "WLAN-SSID",
+              "da": "WiFi-SSID",
+              "es": "SSID de WiFi",
+              "fr": "SSID Wi‑Fi",
+              "it": "SSID Wi‑Fi",
+              "no": "WiFi-SSID",
+              "sv": "WiFi-SSID",
+              "pl": "SSID WiFi",
+              "ru": "SSID WiFi",
+              "ko": "와이파이 SSID",
+              "ar": "SSID"
+            },
+            "example": "GUEST_WIFI"
+          },
+          {
+            "name": "wifiSignal",
+            "type": "number",
+            "title": {
+              "en": "wifi signal (dBm)",
+              "nl": "WiFi-signaal (dBm)",
+              "da": "WiFi-signal (dBm)",
+              "de": "WiFi-Signal (dBm)",
+              "es": "Señal WiFi (dBm)",
+              "fr": "Signal Wi‑Fi (dBm)",
+              "it": "Segnale Wi‑Fi (dBm)",
+              "no": "WiFi-signal (dBm)",
+              "sv": "WiFi-signal (dBm)",
+              "pl": "Sygnał WiFi (dBm)",
+              "ru": "Сигнал WiFi (dBm)",
+              "ko": "와이파이 신호 (dBm)",
+              "ar": "إشارة WiFi (dBm)"
+            },
+            "example": -46
+          },
+          {
+            "name": "wifiSnr",
+            "type": "number",
+            "title": {
+              "en": "wifi S/NR (dB)",
+              "nl": "WiFi SNR (dB)",
+              "da": "WiFi-SNR (dB)",
+              "de": "WiFi-SNR (dB)",
+              "es": "SNR de WiFi (dB)",
+              "fr": "SNR Wi‑Fi (dB)",
+              "it": "SNR WiFi (dB)",
+              "no": "WiFi-SNR (dB)",
+              "sv": "WiFi-SNR (dB)",
+              "pl": "SNR WiFi (dB)",
+              "ru": "SNR WiFi (dB)",
+              "ko": "와이파이 SNR (dB)",
+              "ar": "مُعامل الإشارة لشبكة WiFi (dB)"
+            },
+            "example": 27
+          },
+          {
+            "name": "rxBytes",
+            "type": "number",
+            "title": {
+              "en": "Rx traffic (bytes)",
+              "nl": "Rx-verkeer (bytes)",
+              "de": "Rx-Verkehr (Bytes)",
+              "da": "Rx-trafik (bytes)",
+              "es": "Tráfico Rx (bytes)",
+              "fr": "Trafic RX (octets)",
+              "it": "Traffico RX (byte)",
+              "no": "Rx-trafikk (bytes)",
+              "sv": "Rx-trafik (bytes)",
+              "pl": "Ruch Rx (bajtów)",
+              "ru": "Rx-трафик (байты)",
+              "ko": "Rx 트래픽 (바이트)",
+              "ar": "حركة الاستقبال (بايت)"
+            },
+            "example": 1026324
+          },
+          {
+            "name": "txBytes",
+            "type": "number",
+            "title": {
+              "en": "Tx traffic (bytes)",
+              "nl": "Tx-verkeer (bytes)",
+              "de": "Tx-Verkehr (Bytes)",
+              "da": "Tx-trafik (bytes)",
+              "es": "Tráfico Tx (bytes)",
+              "fr": "Trafic TX (octets)",
+              "it": "Traffico TX (byte)",
+              "no": "Tx-trafikk (bytes)",
+              "sv": "Tx-trafik (bytes)",
+              "pl": "Ruch Tx (bajtów)",
+              "ru": "Tx-трафик (байты)",
+              "ko": "Tx 트래픽 (바이트)",
+              "ar": "حركة الإرسال (بايت)"
+            },
+            "example": 827690
+          },
+          {
+            "name": "network",
+            "type": "string",
+            "title": {
+              "en": "network",
+              "nl": "netwerk",
+              "da": "netværk",
+              "de": "Netzwerk",
+              "es": "red",
+              "fr": "réseau",
+              "it": "rete",
+              "no": "nettverk",
+              "sv": "nätverk",
+              "pl": "sieć",
+              "ru": "сеть",
+              "ko": "네트워크",
+              "ar": "الشبكة"
+            },
+            "example": "['GUEST_WIFI']"
+          },
+          {
+            "name": "firewallZones",
+            "type": "string",
+            "title": {
+              "en": "firewall zones",
+              "nl": "firewallzones",
+              "da": "firewall-zoner",
+              "de": "Firewallzonen",
+              "es": "Zonas de firewall",
+              "fr": "Zones de pare-feu",
+              "it": "Zone del firewall",
+              "no": "Brannmursoner",
+              "sv": "Brandväggszoner",
+              "pl": "Strefy zapory",
+              "ru": "Зоны брандмауэра",
+              "ko": "방화벽 영역",
+              "ar": "مناطق جدار الحماية"
+            },
+            "example": "['GUESTS']"
+          }
+        ],
+        "id": "device_changed_ap"
+      },
+      {
+        "title": {
           "en": "Device metrics changed",
           "nl": "Apparaatstatistieken gewijzigd",
           "da": "Enhedsmålinger ændret",
@@ -359,7 +667,7 @@
           "ko": "장치 메트릭 변경됨",
           "ar": "تغيرت مقاييس الجهاز"
         },
-        "highlight": true,
+        "deprecated": true,
         "args": [
           {
             "name": "device",
@@ -2935,6 +3243,76 @@
                 "ar": "كلمة المرور"
               },
               "value": ""
+            },
+            {
+              "id": "privateKey",
+              "type": "password",
+              "label": {
+                "en": "SSH key (optional)",
+                "nl": "SSH-sleutel (optioneel)",
+                "da": "SSH-nøgle (valgfri)",
+                "de": "SSH-Schlüssel (optional)",
+                "es": "Clave SSH (opcional)",
+                "fr": "Clé SSH (facultatif)",
+                "it": "Chiave SSH (facoltativa)",
+                "no": "SSH-nøkkel (valgfri)",
+                "sv": "SSH-nyckel (valfri)",
+                "pl": "Klucz SSH (opcjonalnie)",
+                "ru": "SSH-ключ (необязательно)",
+                "ko": "SSH 키 (선택 사항)",
+                "ar": "مفتاح SSH (اختياري)"
+              },
+              "hint": {
+                "en": "Private key to log in without the router password. Enter its passphrase, if any, as password.",
+                "nl": "Privésleutel om in te loggen zonder routerwachtwoord. Vul een eventuele wachtwoordzin in als wachtwoord.",
+                "da": "Privat nøgle til at logge ind uden routerens adgangskode. Angiv en eventuel adgangssætning som adgangskode.",
+                "de": "Privater Schlüssel für die Anmeldung ohne Router-Passwort. Gib eine eventuelle Passphrase als Passwort ein.",
+                "es": "Clave privada para iniciar sesión sin la contraseña del router. Introduce su frase de contraseña, si la tiene, como contraseña.",
+                "fr": "Clé privée pour se connecter sans le mot de passe du routeur. Saisissez son éventuelle phrase secrète comme mot de passe.",
+                "it": "Chiave privata per accedere senza la password del router. Inserisci l'eventuale passphrase come password.",
+                "no": "Privat nøkkel for å logge inn uten ruterens passord. Skriv inn en eventuell passordfrase som passord.",
+                "sv": "Privat nyckel för att logga in utan routerns lösenord. Ange en eventuell lösenfras som lösenord.",
+                "pl": "Klucz prywatny do logowania bez hasła routera. Hasło klucza, jeśli istnieje, wpisz jako hasło.",
+                "ru": "Закрытый ключ для входа без пароля маршрутизатора. Если есть парольная фраза, введите её как пароль.",
+                "ko": "라우터 비밀번호 없이 로그인하는 개인 키입니다. 암호문이 있으면 비밀번호로 입력하세요.",
+                "ar": "مفتاح خاص لتسجيل الدخول بدون كلمة مرور الراوتر. أدخل عبارة المرور، إن وجدت، ككلمة مرور."
+              },
+              "value": ""
+            },
+            {
+              "id": "acceptHostKey",
+              "type": "checkbox",
+              "label": {
+                "en": "Accept new router identity",
+                "nl": "Nieuwe routeridentiteit accepteren",
+                "da": "Accepter ny routeridentitet",
+                "de": "Neue Router-Identität akzeptieren",
+                "es": "Aceptar la nueva identidad del router",
+                "fr": "Accepter la nouvelle identité du routeur",
+                "it": "Accetta la nuova identità del router",
+                "no": "Godta ny ruteridentitet",
+                "sv": "Godkänn ny routeridentitet",
+                "pl": "Zaakceptuj nową tożsamość routera",
+                "ru": "Принять новый идентификатор маршрутизатора",
+                "ko": "새 라우터 ID 승인",
+                "ar": "قبول هوية الراوتر الجديدة"
+              },
+              "hint": {
+                "en": "Only use this after you reset or replaced the router.",
+                "nl": "Gebruik dit alleen nadat je de router hebt gereset of vervangen.",
+                "da": "Brug kun dette, efter du har nulstillet eller udskiftet routeren.",
+                "de": "Nur verwenden, nachdem du den Router zurückgesetzt oder ersetzt hast.",
+                "es": "Úsalo solo después de restablecer o reemplazar el router.",
+                "fr": "À utiliser uniquement après avoir réinitialisé ou remplacé le routeur.",
+                "it": "Da usare solo dopo aver ripristinato o sostituito il router.",
+                "no": "Bruk dette bare etter at du har tilbakestilt eller byttet ruteren.",
+                "sv": "Använd detta endast efter att du har återställt eller bytt ut routern.",
+                "pl": "Używaj tylko po zresetowaniu lub wymianie routera.",
+                "ru": "Используйте только после сброса или замены маршрутизатора.",
+                "ko": "라우터를 초기화하거나 교체한 후에만 사용하세요.",
+                "ar": "استخدم هذا فقط بعد إعادة ضبط الراوتر أو استبداله."
+              },
+              "value": false
             }
           ]
         },
@@ -3165,6 +3543,41 @@
                 "ru": "Это определяется автоматически. Ручное изменение этой настройки может привести к непредсказуемому поведению.",
                 "ko": "이 설정은 자동으로 감지됩니다. 수동으로 변경하면 예기치 않은 동작이 발생할 수 있습니다.",
                 "ar": "يتم اكتشاف هذا تلقائيًا. قد يؤدي تغيير هذا الإعداد يدويًا إلى سلوك غير متوقع."
+              },
+              "value": false
+            },
+            {
+              "id": "installPackages",
+              "type": "checkbox",
+              "label": {
+                "en": "Install missing packages on the router",
+                "nl": "Ontbrekende pakketten op de router installeren",
+                "da": "Installer manglende pakker på routeren",
+                "de": "Fehlende Pakete auf dem Router installieren",
+                "es": "Instalar los paquetes que faltan en el router",
+                "fr": "Installer les paquets manquants sur le routeur",
+                "it": "Installa i pacchetti mancanti sul router",
+                "no": "Installer manglende pakker på ruteren",
+                "sv": "Installera saknade paket på routern",
+                "pl": "Instaluj brakujące pakiety na routerze",
+                "ru": "Устанавливать недостающие пакеты на маршрутизатор",
+                "ko": "라우터에 누락된 패키지 설치",
+                "ar": "تثبيت الحزم الناقصة على الراوتر"
+              },
+              "hint": {
+                "en": "Needed for traffic per device (nlbwmon) and for waking devices in other networks (etherwake).",
+                "nl": "Nodig voor verkeer per apparaat (nlbwmon) en om apparaten in andere netwerken te wekken (etherwake).",
+                "da": "Nødvendigt for trafik pr. enhed (nlbwmon) og for at vække enheder i andre netværk (etherwake).",
+                "de": "Nötig für den Datenverkehr pro Gerät (nlbwmon) und zum Aufwecken von Geräten in anderen Netzwerken (etherwake).",
+                "es": "Necesario para el tráfico por dispositivo (nlbwmon) y para despertar dispositivos en otras redes (etherwake).",
+                "fr": "Nécessaire pour le trafic par appareil (nlbwmon) et pour réveiller des appareils sur d'autres réseaux (etherwake).",
+                "it": "Necessario per il traffico per dispositivo (nlbwmon) e per riattivare dispositivi in altre reti (etherwake).",
+                "no": "Nødvendig for trafikk per enhet (nlbwmon) og for å vekke enheter i andre nettverk (etherwake).",
+                "sv": "Behövs för trafik per enhet (nlbwmon) och för att väcka enheter i andra nätverk (etherwake).",
+                "pl": "Potrzebne do pomiaru ruchu urządzeń (nlbwmon) i wybudzania urządzeń w innych sieciach (etherwake).",
+                "ru": "Нужно для трафика по устройствам (nlbwmon) и пробуждения устройств в других сетях (etherwake).",
+                "ko": "기기별 트래픽(nlbwmon)과 다른 네트워크의 기기 깨우기(etherwake)에 필요합니다.",
+                "ar": "مطلوب لحركة المرور لكل جهاز (nlbwmon) ولإيقاظ الأجهزة في الشبكات الأخرى (etherwake)."
               },
               "value": false
             }

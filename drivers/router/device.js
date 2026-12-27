@@ -41,10 +41,17 @@ class RouterDevice extends Device {
       this.watchDogCounter = 10;
       this.routerStatsHistory = [];
       const pollingInterval = this.getSettings().pollingInterval || 15;
-      const options = { ...this.getSettings(), deviceCacheTTL: Math.max(60, 5 * pollingInterval) };
+      const { acceptHostKey } = this.getSettings();
+      const options = {
+        ...this.getSettings(),
+        deviceCacheTTL: Math.max(60, 5 * pollingInterval),
+        hostKey: acceptHostKey ? '' : this.getStoreValue('hostKey') || '',
+      };
       if (!this.router) this.router = new Router(options);
       this.router.updateOptions(options);
       let sysInfo = await this.router.getStaticRouterInfo();
+      if (this.router.hostKey !== this.getStoreValue('hostKey')) await this.setStoreValue('hostKey', this.router.hostKey);
+      if (acceptHostKey) await this.setSettings({ acceptHostKey: false });
       if (await this.installPackages(sysInfo)) sysInfo = await this.router.getStaticRouterInfo();
       await this.updateSysInfo(sysInfo);
       await migrateCapabilities(this, this.driver.getCapabilityList(sysInfo));
@@ -62,10 +69,11 @@ class RouterDevice extends Device {
   }
 
   /**
-   * Installs the packages that this router needs, at most once per firmware version or week.
+   * Installs the packages that this router needs if the user allows it, at most once per firmware version or week.
    * @returns {Promise<boolean>} True if something was installed.
    */
   async installPackages(sysInfo) {
+    if (!this.getSettings().installPackages) return false;
     const missing = [];
     if (sysInfo.isInternetRouter && !sysInfo.isNlbwmonInstalled) missing.push('luci-app-nlbwmon');
     if (sysInfo.isDhcpServer && !sysInfo.etherWakePath) missing.push('etherwake');
@@ -106,6 +114,10 @@ class RouterDevice extends Device {
 
   async onSettings({ oldSettings, newSettings, changedKeys }) {
     this.log(`${this.getName()} settings where changed`, changedKeys);
+    if (changedKeys.includes('host') || changedKeys.includes('sshPort')) await this.unsetStoreValue('hostKey');
+    if (changedKeys.includes('installPackages')) {
+      for (const name of ['luci-app-nlbwmon', 'etherwake']) await this.unsetStoreValue(`install_${name}`);
+    }
     this.restartDevice(3 * 1000).catch(this.error);
     return 'Device will restart';
   }

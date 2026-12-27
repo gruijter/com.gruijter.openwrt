@@ -27,7 +27,7 @@ Doe:
 
 
 Routerapparaat instellen in Homey:
-De app is bedoeld voor OpenWRT-routers die in Router-modus werken. U kunt OpenWRT-routers toevoegen die zijn geconfigureerd in Access Point (AP)-modus voor betere/snellere detectie van wifi-apparaten in uw huis. Uw Homey moet verbonden zijn binnen het LAN-gedeelte van de router, niet van buitenaf (WAN). Bij het opstarten van de app zal Homey proberen automatisch verkeersstatistieken (upload-/downloadsnelheid) in te schakelen door de pakketten nlbwmon en etherwake te installeren.
+De app is bedoeld voor OpenWRT-routers die in Router-modus werken. U kunt OpenWRT-routers toevoegen die zijn geconfigureerd in Access Point (AP)-modus voor betere/snellere detectie van wifi-apparaten in uw huis. Uw Homey moet verbonden zijn binnen het LAN-gedeelte van de router, niet van buitenaf (WAN). Homey kan de pakketten nlbwmon en etherwake installeren voor verkeersstatistieken (upload-/downloadsnelheid), als u dat toestaat bij het toevoegen van de router of in de instellingen.
 
 Aanwezigheidsdetectie:
 Na het toevoegen van uw router aan Homey, kunt u beginnen met het toevoegen van de mobiele of vaste apparaten die u wilt volgen voor aanwezigheid.

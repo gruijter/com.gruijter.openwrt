@@ -1,21 +1,21 @@
 <script>
-	Homey.setTitle('OpenWRT Router');
-	Homey.setSubtitle('SSH connection settings');
+	Homey.setTitle(Homey.__('pair.title'));
 	Homey.hideLoadingOverlay();
 
 	async function save() {
+		const value = (id) => document.getElementById(id).value;
 		try {
 			Homey.showLoadingOverlay();
-			const settings = {
-				host: document.getElementById('host').value,
-				port: Number(document.getElementById('port').value) || 22,
-				username: document.getElementById('username').value,
-				password: document.getElementById('password').value,
-			};
-			const result = await Homey.emit('pairSettings', settings);
+			await Homey.emit('pairSettings', {
+				host: value('host').trim(),
+				port: Number(value('port')) || 22,
+				username: value('username').trim(),
+				password: value('password'),
+				privateKey: value('privateKey').trim(),
+				installPackages: document.getElementById('installPackages').checked,
+			});
 			Homey.hideLoadingOverlay();
-			// Homey.alert(result, 'info');
-		} catch (error) { 
+		} catch (error) {
 			Homey.hideLoadingOverlay();
 			Homey.alert(error, 'error');
 		}
@@ -23,20 +23,31 @@
 </script>
 
 <div class="homey-form-group">
-	<label class="homey-form-label" for="host">IP address</label>
-	<input class="homey-form-input" id="host" type="text" placeholder="e.g. 192.168.1.1" value="" />
+	<label class="homey-form-label" for="host" data-i18n="pair.host"></label>
+	<input class="homey-form-input" id="host" type="text" placeholder="192.168.1.1" value="" />
 </div>
 <div class="homey-form-group">
-	<label class="homey-form-label" for="port">Port</label>
-	<input class="homey-form-input" id="port" type="number" placeholder="22" value=22 />
+	<label class="homey-form-label" for="port" data-i18n="pair.port"></label>
+	<input class="homey-form-input" id="port" type="number" placeholder="22" value="22" />
 </div>
-
 <div class="homey-form-group">
-	<label class="homey-form-label" for="username">Username</label>
+	<label class="homey-form-label" for="username" data-i18n="pair.username"></label>
 	<input class="homey-form-input" id="username" type="text" value="root" />
 </div>
 <div class="homey-form-group">
-	<label class="homey-form-label" for="password">Password</label>
+	<label class="homey-form-label" for="password" data-i18n="pair.password"></label>
 	<input class="homey-form-input" id="password" type="password" value="" />
 </div>
-<button class="homey-button-primary-full" onclick="save()">SAVE</button>
+<div class="homey-form-group">
+	<label class="homey-form-label" for="privateKey" data-i18n="pair.key"></label>
+	<textarea class="homey-form-textarea" id="privateKey" rows="3" autocomplete="off" spellcheck="false"></textarea>
+</div>
+<fieldset class="homey-form-checkbox-set">
+	<label class="homey-form-checkbox">
+		<input class="homey-form-checkbox-input" id="installPackages" type="checkbox" />
+		<span class="homey-form-checkbox-checkmark"></span>
+		<span class="homey-form-checkbox-text" data-i18n="pair.packages"></span>
+	</label>
+</fieldset>
+<p class="homey-subtitle" data-i18n="pair.packagesHint"></p>
+<button class="homey-button-primary-full" onclick="save()" data-i18n="pair.connect"></button>

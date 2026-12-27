@@ -26,7 +26,7 @@ Do:
 - reboot the router
 
 Router device setup in Homey:
-The app is intended for OpenWRT routers that work in Router mode. You can add OpenWRT routers that are configured in Access Point (AP) mode for better/faster detection of wifi devices throughout your house.Your Homey should be connected inside the LAN part of the router, not from outside (WAN). On app startup, Homey will try to automatically enable traffic statistics (up/download speed) by installing the nlbwmon and etherwake packages.
+The app is intended for OpenWRT routers that work in Router mode. You can add OpenWRT routers that are configured in Access Point (AP) mode for better/faster detection of wifi devices throughout your house.Your Homey should be connected inside the LAN part of the router, not from outside (WAN). Homey can install the nlbwmon and etherwake packages for traffic statistics (up/download speed) if you allow it when adding the router or in its settings.
 
 Presence detection:
 After adding your router to Homey, you can start adding the mobile or fixed devices that you want to track for presence.

@@ -9,6 +9,19 @@
     "noFirewall": "Ten router nie ma aktywnej zapory.",
     "invalidMac": "Nieprawidłowy adres MAC.",
     "invalidPassword": "Nieprawidłowe hasło WakeOnLan.",
-    "routerNotFound": "Nie znaleziono routera."
+    "routerNotFound": "Nie znaleziono routera.",
+    "invalidKey": "Nieprawidłowy klucz SSH lub hasło klucza.",
+    "hostKeyChanged": "Tożsamość tego routera się zmieniła. Jeśli go zresetowano lub wymieniono, zaakceptuj to w ustawieniach."
+  },
+  "pair": {
+    "connect": "Połącz",
+    "title": "Ustawienia połączenia SSH",
+    "host": "Adres IP",
+    "port": "Port SSH",
+    "username": "Nazwa użytkownika",
+    "password": "Hasło",
+    "key": "Klucz SSH (opcjonalnie)",
+    "packages": "Instaluj brakujące pakiety na routerze",
+    "packagesHint": "Potrzebne do pomiaru ruchu urządzeń (nlbwmon) i wybudzania urządzeń w innych sieciach (etherwake)."
   }
 }

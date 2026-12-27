@@ -46,6 +46,7 @@ module.exports = class MyDriver extends Homey.Driver {
   async onInit() {
     this.flowQueue = [];
     this.isProcessingFlows = false;
+    this.reportedRouters = new Set(); // router ids, since the app started
     this.unnamedDevices = new Map(); // MAC -> first seen
     this.blockedMacs = new Map(); // router id -> blocked MACs
 
@@ -81,10 +82,10 @@ module.exports = class MyDriver extends Homey.Driver {
     session.setHandler('pairSettings', async (data) => {
       try {
         const username = data.username === '' ? 'root' : data.username;
-        const { password, host } = data;
+        const { password, host, privateKey } = data;
         const sshPort = Number(data.port) || 22;
         const router = new Router({
-          host, sshPort, username, password,
+          host, sshPort, username, password, privateKey,
         });
         await router.login();
         const routerInfo = await router.getStaticRouterInfo();
@@ -95,11 +96,14 @@ module.exports = class MyDriver extends Homey.Driver {
             id: routerInfo.uniqueId,
           },
           capabilities,
+          store: { hostKey: router.hostKey },
           settings: {
             username,
             password,
             host,
             sshPort,
+            privateKey,
+            installPackages: !!data.installPackages,
             id: routerInfo.uniqueId,
             name: routerInfo.hostname,
             firmwareVersion: routerInfo.firmwareVersion || '',
@@ -152,6 +156,14 @@ module.exports = class MyDriver extends Homey.Driver {
     ];
   }
 
+  // The flow cards only offer routers with this tile, so an access point cannot start them
+  getFlowRouters(device, routerDevice) {
+    const routers = this.getDevices();
+    const own = routers.find((d) => d.getData().id === device.routerId) || routerDevice;
+    if (own.hasCapability('measure_attached_devices')) return [own];
+    return routers.filter((d) => d.hasCapability('measure_attached_devices'));
+  }
+
   triggerFlow(triggerName, device, tokens, logMessage) {
     this.flowQueue.push({
       triggerName, device, tokens, logMessage,
@@ -191,6 +203,7 @@ module.exports = class MyDriver extends Homey.Driver {
 
     const nameTimeout = 2000 * Math.max(...this.getDevices().map((d) => Number(d.getSettings().pollingInterval) || 15));
 
+    this.reportedRouters.add(routerId);
     const oldDevicesMap = new Map(this.knownDevices.map((d) => [d.mac, d]));
 
     this.knownDevices = Router.aggregateDevices(
@@ -215,7 +228,10 @@ module.exports = class MyDriver extends Homey.Driver {
       const isConnected = device.connected;
       const wasConnected = oldDevice?.connected;
 
-      if (isConnected === wasConnected && oldDevice) continue;
+      const isMoved = isConnected && wasConnected && device.connectedVia === 'wifi' && oldDevice.connectedVia === 'wifi'
+        && this.reportedRouters.has(oldDevice.routerId) && oldDevice.routerId !== device.routerId;
+
+      if (isConnected === wasConnected && oldDevice && !isMoved) continue;
 
       // An access point does not know names: give the main router time to report the new device
       if (!oldDevice && isConnected && (!device.name || device.name === 'unknown')) {
@@ -224,12 +240,11 @@ module.exports = class MyDriver extends Homey.Driver {
       }
       this.unnamedDevices.delete(device.mac);
 
-      const targetRouter = this.getDevices().find((d) => d.getData().id === device.routerId) || routerDevice;
       const tokens = {
         mac: device.mac,
         name: device.name,
         ip: device.ip,
-        routerName: device.routerName || targetRouter.getName(),
+        routerName: device.routerName || routerDevice.getName(),
         port: device.port || '',
         linkSpeed: parseInt(device.linkSpeed, 10) || 0,
         wifiSsid: device.wifi?.ssid || '',
@@ -240,17 +255,19 @@ module.exports = class MyDriver extends Homey.Driver {
         network: device.network ? JSON.stringify(device.network) : '',
         firewallZones: device.firewallZones ? JSON.stringify(device.firewallZones) : '',
       };
+      const flowRouters = this.getFlowRouters(device, routerDevice);
+      const trigger = (id, extraTokens, message) => flowRouters.forEach((router) => {
+        this.triggerFlow(id, router, { ...tokens, ...extraTokens }, message);
+      });
 
-      if (!oldDevice && isConnected) {
-        this.triggerFlow('trigger_device_new_detected', targetRouter, tokens, `New device detected: ${device.mac}, ${device.name}`);
-        if (targetRouter.handleDeviceConnected) await targetRouter.handleDeviceConnected(device);
+      const label = `${device.mac}, ${device.name}`;
+      if (isMoved) {
+        trigger('trigger_device_changed_ap', { previousRouterName: oldDevice.routerName || '' }, `Device moved: ${label}, ${oldDevice.routerName} to ${device.routerName}`);
+        continue;
       }
-
-      if (isConnected && !wasConnected) {
-        this.triggerFlow('trigger_device_came_online', targetRouter, tokens, `Device connected: ${device.mac}, ${device.name}, ${device.ip}`);
-      } else if (!isConnected && wasConnected) {
-        this.triggerFlow('trigger_device_went_offline', targetRouter, tokens, `Device disconnected: ${device.mac}, ${device.name}`);
-      }
+      if (!oldDevice && isConnected) trigger('trigger_device_new_detected', {}, `New device detected: ${label}`);
+      if (isConnected && !wasConnected) trigger('trigger_device_came_online', {}, `Device connected: ${label}, ${device.ip}`);
+      else if (!isConnected && wasConnected) trigger('trigger_device_went_offline', {}, `Device disconnected: ${label}`);
     }
 
     this.emit('knownDevices', this.knownDevices);

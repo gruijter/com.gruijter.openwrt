@@ -9,6 +9,19 @@
     "noFirewall": "Ce routeur n'a pas de pare-feu actif.",
     "invalidMac": "Adresse MAC non valide.",
     "invalidPassword": "Mot de passe WakeOnLan non valide.",
-    "routerNotFound": "Routeur introuvable."
+    "routerNotFound": "Routeur introuvable.",
+    "invalidKey": "Clé SSH ou phrase secrète non valide.",
+    "hostKeyChanged": "L'identité de ce routeur a changé. Si vous l'avez réinitialisé ou remplacé, acceptez-le dans les paramètres."
+  },
+  "pair": {
+    "connect": "Connecter",
+    "title": "Paramètres de la connexion SSH",
+    "host": "Adresse IP",
+    "port": "Port SSH",
+    "username": "Nom d'utilisateur",
+    "password": "Mot de passe",
+    "key": "Clé SSH (facultatif)",
+    "packages": "Installer les paquets manquants sur le routeur",
+    "packagesHint": "Nécessaire pour le trafic par appareil (nlbwmon) et pour réveiller des appareils sur d'autres réseaux (etherwake)."
   }
 }

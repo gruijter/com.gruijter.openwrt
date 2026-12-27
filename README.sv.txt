@@ -26,7 +26,7 @@ Gör:
 - starta om routern
 
 Routerenhetsinställning i Homey:
-Appen är avsedd för OpenWRT-routrar som fungerar i Router-läge. Du kan lägga till OpenWRT-routrar som är konfigurerade i Access Point (AP)-läge för bättre/snabbare detektering av wifi-enheter i hela huset. Din Homey bör vara ansluten inom LAN-delen av routern, inte från utsidan (WAN). Vid appstart kommer Homey att försöka aktivera trafikstatistik (upp/nedladdningshastighet) automatiskt genom att installera paketen nlbwmon och etherwake.
+Appen är avsedd för OpenWRT-routrar som fungerar i Router-läge. Du kan lägga till OpenWRT-routrar som är konfigurerade i Access Point (AP)-läge för bättre/snabbare detektering av wifi-enheter i hela huset. Din Homey bör vara ansluten inom LAN-delen av routern, inte från utsidan (WAN). Homey kan installera paketen nlbwmon och etherwake för trafikstatistik (upp/nedladdningshastighet) om du tillåter det när du lägger till routern eller i dess inställningar.
 
 Närvarodetektering:
 Efter att ha lagt till din router i Homey kan du börja lägga till de mobila eller fasta enheter som du vill spåra för närvaro.

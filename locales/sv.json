@@ -9,6 +9,19 @@
     "noFirewall": "Den här routern har ingen aktiv brandvägg.",
     "invalidMac": "Ogiltig MAC-adress.",
     "invalidPassword": "Ogiltigt WakeOnLan-lösenord.",
-    "routerNotFound": "Routern hittades inte."
+    "routerNotFound": "Routern hittades inte.",
+    "invalidKey": "Ogiltig SSH-nyckel eller lösenfras.",
+    "hostKeyChanged": "Routerns identitet har ändrats. Om du har återställt eller bytt ut den, godkänn det i inställningarna."
+  },
+  "pair": {
+    "connect": "Anslut",
+    "title": "SSH-anslutningsinställningar",
+    "host": "IP-adress",
+    "port": "SSH-port",
+    "username": "Användarnamn",
+    "password": "Lösenord",
+    "key": "SSH-nyckel (valfri)",
+    "packages": "Installera saknade paket på routern",
+    "packagesHint": "Behövs för trafik per enhet (nlbwmon) och för att väcka enheter i andra nätverk (etherwake)."
   }
 }

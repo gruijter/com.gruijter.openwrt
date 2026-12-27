@@ -26,7 +26,7 @@ Hacer:
 - reiniciar el router
 
 Configuración del dispositivo router en Homey:
-La aplicación está destinada a routers OpenWRT que funcionan en modo Router. Puede agregar routers OpenWRT configurados en modo Punto de Acceso (AP) para una mejor/más rápida detección de dispositivos wifi en toda su casa. Su Homey debe estar conectado dentro de la parte LAN del router, no desde fuera (WAN). Al iniciar la aplicación, Homey intentará habilitar automáticamente las estadísticas de tráfico (velocidad de subida/bajada) instalando los paquetes nlbwmon y etherwake.
+La aplicación está destinada a routers OpenWRT que funcionan en modo Router. Puede agregar routers OpenWRT configurados en modo Punto de Acceso (AP) para una mejor/más rápida detección de dispositivos wifi en toda su casa. Su Homey debe estar conectado dentro de la parte LAN del router, no desde fuera (WAN). Homey puede instalar los paquetes nlbwmon y etherwake para las estadísticas de tráfico (velocidad de subida/bajada) si lo permite al agregar el router o en sus ajustes.
 
 Detección de presencia:
 Después de agregar su router a Homey, puede comenzar a agregar los dispositivos móviles o fijos que desea rastrear para presencia.

@@ -9,6 +9,19 @@
     "noFirewall": "Deze router heeft geen actieve firewall.",
     "invalidMac": "Ongeldig MAC-adres.",
     "invalidPassword": "Ongeldig WakeOnLan-wachtwoord.",
-    "routerNotFound": "Router niet gevonden."
+    "routerNotFound": "Router niet gevonden.",
+    "invalidKey": "Ongeldige SSH-sleutel of wachtwoordzin.",
+    "hostKeyChanged": "De identiteit van deze router is veranderd. Heb je hem gereset of vervangen, accepteer dat dan in de instellingen."
+  },
+  "pair": {
+    "connect": "Verbinden",
+    "title": "SSH-verbindinginstellingen",
+    "host": "IP-adres",
+    "port": "SSH-poort",
+    "username": "Gebruikersnaam",
+    "password": "Wachtwoord",
+    "key": "SSH-sleutel (optioneel)",
+    "packages": "Ontbrekende pakketten op de router installeren",
+    "packagesHint": "Nodig voor verkeer per apparaat (nlbwmon) en om apparaten in andere netwerken te wekken (etherwake)."
   }
 }

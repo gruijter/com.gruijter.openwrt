@@ -9,6 +9,19 @@
     "noFirewall": "This router has no active firewall.",
     "invalidMac": "Invalid MAC address.",
     "invalidPassword": "Invalid WakeOnLan password.",
-    "routerNotFound": "Router not found."
+    "routerNotFound": "Router not found.",
+    "invalidKey": "Invalid SSH key or passphrase.",
+    "hostKeyChanged": "This router's identity has changed. If you reset or replaced it, accept that in the settings."
+  },
+  "pair": {
+    "connect": "Connect",
+    "title": "SSH connection settings",
+    "host": "IP address",
+    "port": "SSH port",
+    "username": "Username",
+    "password": "Password",
+    "key": "SSH key (optional)",
+    "packages": "Install missing packages on the router",
+    "packagesHint": "Needed for traffic per device (nlbwmon) and for waking devices in other networks (etherwake)."
   }
 }

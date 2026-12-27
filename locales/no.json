@@ -9,6 +9,19 @@
     "noFirewall": "Denne ruteren har ingen aktiv brannmur.",
     "invalidMac": "Ugyldig MAC-adresse.",
     "invalidPassword": "Ugyldig WakeOnLan-passord.",
-    "routerNotFound": "Fant ikke ruteren."
+    "routerNotFound": "Fant ikke ruteren.",
+    "invalidKey": "Ugyldig SSH-nøkkel eller passordfrase.",
+    "hostKeyChanged": "Identiteten til denne ruteren er endret. Hvis du har tilbakestilt eller byttet den, godta det i innstillingene."
+  },
+  "pair": {
+    "connect": "Koble til",
+    "title": "SSH-tilkoblingsinnstillinger",
+    "host": "IP-adresse",
+    "port": "SSH-port",
+    "username": "Brukernavn",
+    "password": "Passord",
+    "key": "SSH-nøkkel (valgfri)",
+    "packages": "Installer manglende pakker på ruteren",
+    "packagesHint": "Nødvendig for trafikk per enhet (nlbwmon) og for å vekke enheter i andre nettverk (etherwake)."
   }
 }

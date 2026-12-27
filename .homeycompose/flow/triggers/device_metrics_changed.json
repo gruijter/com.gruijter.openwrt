@@ -14,7 +14,7 @@
     "ko": "장치 메트릭 변경됨",
     "ar": "تغيرت مقاييس الجهاز"
   },
-  "highlight": true,
+  "deprecated": true,
   "args": [
     {
       "name": "device",

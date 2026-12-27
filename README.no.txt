@@ -26,7 +26,7 @@ Gjør:
 - start ruteren på nytt
 
 Oppsett av ruterenhet i Homey:
-Appen er beregnet for OpenWRT-rutere som fungerer i rutermodus. Du kan legge til OpenWRT-rutere som er konfigurert i tilgangspunktmodus (AP) for bedre/raskere deteksjon av wifi-enheter i hele huset. Din Homey bør være koblet til på LAN-siden av ruteren, ikke fra utsiden (WAN). Ved oppstart av appen vil Homey prøve å automatisk aktivere trafikkstatistikk (opp/nedlastingshastighet) ved å installere pakkene nlbwmon og etherwake.
+Appen er beregnet for OpenWRT-rutere som fungerer i rutermodus. Du kan legge til OpenWRT-rutere som er konfigurert i tilgangspunktmodus (AP) for bedre/raskere deteksjon av wifi-enheter i hele huset. Din Homey bør være koblet til på LAN-siden av ruteren, ikke fra utsiden (WAN). Homey kan installere pakkene nlbwmon og etherwake for trafikkstatistikk (opp/nedlastingshastighet) hvis du tillater det når du legger til ruteren eller i innstillingene.
 
 Tilstedeværelsesdeteksjon:
 Etter at du har lagt til ruteren din i Homey, kan du begynne å legge til de mobile eller faste enhetene du vil spore for tilstedeværelse.
