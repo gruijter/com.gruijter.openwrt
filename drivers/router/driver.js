@@ -46,6 +46,7 @@ module.exports = class MyDriver extends Homey.Driver {
   async onInit() {
     this.flowQueue = [];
     this.isProcessingFlows = false;
+    this.unnamedDevices = new Map(); // MAC -> first seen
     this.blockedMacs = new Map(); // router id -> blocked MACs
 
     const devices = this.getDevices();
@@ -188,6 +189,8 @@ module.exports = class MyDriver extends Homey.Driver {
 
     if (routerInfo.blockedMacs) this.blockedMacs.set(routerId, routerInfo.blockedMacs);
 
+    const nameTimeout = 2000 * Math.max(...this.getDevices().map((d) => Number(d.getSettings().pollingInterval) || 15));
+
     const oldDevicesMap = new Map(this.knownDevices.map((d) => [d.mac, d]));
 
     this.knownDevices = Router.aggregateDevices(
@@ -207,11 +210,19 @@ module.exports = class MyDriver extends Homey.Driver {
     }
 
     for (const device of this.knownDevices) {
-      const oldDevice = oldDevicesMap.get(device.mac);
+      const isWaiting = this.unnamedDevices.has(device.mac);
+      const oldDevice = isWaiting ? undefined : oldDevicesMap.get(device.mac);
       const isConnected = device.connected;
       const wasConnected = oldDevice?.connected;
 
       if (isConnected === wasConnected && oldDevice) continue;
+
+      // An access point does not know names: give the main router time to report the new device
+      if (!oldDevice && isConnected && (!device.name || device.name === 'unknown')) {
+        if (!isWaiting) this.unnamedDevices.set(device.mac, Date.now());
+        if (Date.now() - this.unnamedDevices.get(device.mac) < nameTimeout) continue;
+      }
+      this.unnamedDevices.delete(device.mac);
 
       const targetRouter = this.getDevices().find((d) => d.getData().id === device.routerId) || routerDevice;
       const tokens = {
