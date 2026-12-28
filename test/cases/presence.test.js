@@ -155,3 +155,44 @@ test('main router only: WiFi to cable, a short WiFi drop and leaving', () => {
   const leaves = (s) => ({ onMain: s < 0, arpState: s < 30 ? 'REACHABLE' : 'STALE' });
   assert.deepStrictEqual(follow(9, 'aa:00:00:00:00:09', 300, leaves), ['-30 wifi main', '60 offline']);
 });
+
+/** Seconds after the last WiFi contact at which a device that the access point keeps listing for 300 s goes offline. */
+const offlineAfterContact = (mac, { ttl, pingCheck = true, arpState }) => {
+  const router = new Router({ deviceCacheTTL: 75, pingCheck });
+  router._execSsh = async () => '';
+  Router.setDeviceTTL(mac, ttl);
+  for (let s = 0; s <= 900; s += 15) {
+    const online = list(router, s <= 300 ? [{
+      mac, source: 'iwinfo+arp', interface: 'wlan0', inactiveTime: s * 1000, arpState,
+    }] : [], []).length === 1;
+    if (!online) return s;
+    advance(15);
+  }
+  return null;
+};
+
+test('a tracked device goes offline after its last WiFi contact, not after the access point drops it', () => {
+  assert.strictEqual(offlineAfterContact('aa:00:00:00:00:20', { ttl: 120, arpState: 'STALE' }), 120);
+  assert.strictEqual(offlineAfterContact('aa:00:00:00:00:21', { arpState: 'STALE' }), 375, 'not tracked');
+  assert.strictEqual(offlineAfterContact('aa:00:00:00:00:22', { ttl: 120, pingCheck: false, arpState: 'STALE' }), 420, 'no ping check');
+  assert.strictEqual(offlineAfterContact('aa:00:00:00:00:23', { ttl: 120, arpState: 'REACHABLE' }), 420, 'moved to a cable');
+});
+
+test('a sleeping tracked device is pinged and stays online', () => {
+  const mac = 'aa:00:00:00:00:24';
+  const router = new Router({ deviceCacheTTL: 75, pingCheck: true });
+  const pings = [];
+  router._execSsh = async (command) => {
+    pings.push(command);
+    return '';
+  };
+  Router.setDeviceTTL(mac, 120);
+  for (let s = 0; s <= 900; s += 15) {
+    const online = list(router, [{
+      mac, source: 'iwinfo+arp', interface: 'wlan0', inactiveTime: (s % 105) * 1000, arpState: 'STALE',
+    }], []).length;
+    assert.strictEqual(online, 1, `offline at ${s} s`);
+    advance(15);
+  }
+  assert.ok(pings.length > 0);
+});
