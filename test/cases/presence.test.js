@@ -196,3 +196,68 @@ test('a sleeping tracked device is pinged and stays online', () => {
   }
   assert.ok(pings.length > 0);
 });
+
+const settle = () => new Promise((resolve) => {
+  setImmediate(resolve);
+});
+
+/** Polls an access point that lists a silent phone for 300 s; `answers` tells if it answers a ping at a time. */
+const onAccessPoint = async (mac, { ip, answers }) => {
+  const router = new Router({ deviceCacheTTL: 75, pingCheck: true });
+  let pings = 0;
+  let time = 0;
+  router._execSsh = async () => {
+    pings += 1;
+    return answers(time) ? `PONG ${ip}\n${ip} dev br-lan lladdr ${mac} REACHABLE\n` : '';
+  };
+  Router.setDeviceTTL(mac, 120);
+  if (ip) {
+    Router.aggregateDevices({ routerId: `main ${mac}`, routerName: 'main' }, [{
+      mac: mac.toUpperCase(), ip, name: 'phone', connectedVia: 'shared-port', lastSeen: Date.now(),
+    }]);
+  }
+  let offlineAt = null;
+  for (time = 0; time <= 600 && offlineAt === null; time += 15) {
+    const entries = time <= 300 ? [{
+      mac, ip: 'unknown', source: 'iwinfo', interface: 'wlan0', inactiveTime: time * 1000,
+    }] : [];
+    if (list(router, entries, []).length === 0) offlineAt = time;
+    await settle();
+    advance(15);
+  }
+  advance(3600);
+  return { offlineAt, pings };
+};
+
+test('access point: a sleeping phone stays online if its address is unknown', async () => {
+  assert.deepStrictEqual(await onAccessPoint('aa:00:00:00:00:30', { answers: () => false }), { offlineAt: 420, pings: 0 });
+});
+
+test('access point: a phone is pinged at the address that the main router knows', async () => {
+  const run = async (mac, answers) => (await onAccessPoint(mac, { ip: '10.0.0.31', answers })).offlineAt;
+  assert.strictEqual(await run('aa:00:00:00:00:31', () => true), 420, 'asleep, listed until 300 s');
+  assert.strictEqual(await run('aa:00:00:00:00:32', (s) => s < 60), 165, 'left after the last answer at 45 s');
+  assert.strictEqual(await run('aa:00:00:00:00:33', () => false), 420, 'never answers a ping');
+});
+
+test('ping check: a quiet device is pinged before a short "offline after" has passed', async () => {
+  for (const [index, phase] of [0, 5, 14].entries()) {
+    const mac = `aa:00:00:00:00:4${index}`;
+    const router = new Router({ deviceCacheTTL: 75, pingCheck: true });
+    let answeredAt = -phase;
+    let s = 0;
+    router._execSsh = async () => {
+      answeredAt = s;
+      return `PONG 10.0.0.5\n10.0.0.5 dev br-lan lladdr ${mac} REACHABLE\n`;
+    };
+    Router.setDeviceTTL(mac, 30);
+    for (; s <= 300; s += 15) {
+      const online = list(router, [{
+        mac, source: 'iwinfo+arp', interface: 'wlan0', inactiveTime: (s - answeredAt) * 1000, arpState: 'STALE',
+      }], []).length;
+      assert.strictEqual(online, 1, `phase ${phase}: offline at ${s} s`);
+      await settle();
+      advance(15);
+    }
+  }
+});

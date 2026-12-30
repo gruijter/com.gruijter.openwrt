@@ -110,7 +110,8 @@ module.exports = class MyDevice extends Homey.Device {
     try {
       if (deviceInfo.routerId) this.routerId = deviceInfo.routerId;
       const hasTraffic = deviceInfo.deviceTimestamp && typeof deviceInfo.traffic?.rxBytes === 'number';
-      const isFirst = !this.lastSpeedStats || deviceInfo.deviceTimestamp < this.lastSpeedStats.deviceTimestamp;
+      const isFirst = !this.lastSpeedStats || deviceInfo.deviceTimestamp < this.lastSpeedStats.deviceTimestamp
+        || deviceInfo.trafficMacs !== this.lastSpeedStats.trafficMacs;
       if (hasTraffic && isFirst) this.lastSpeedStats = { ...deviceInfo };
       const speeds = hasTraffic ? this.calculateSpeed(deviceInfo, this.lastSpeedStats) : null;
 
@@ -223,6 +224,7 @@ module.exports = class MyDevice extends Homey.Device {
       linkSpeed: max(live.map((d) => d.linkSpeed)),
       wifi: live.find((d) => d.wifi)?.wifi,
       firewallZone: live.find((d) => d.firewallZone)?.firewallZone,
+      trafficMacs: foundDevices.filter((d) => typeof d.traffic?.rxBytes === 'number').map((d) => d.mac).sort().join(),
       traffic: {
         // Counters only go up, so an offline MAC has to stay included
         rxBytes: sum(foundDevices.map((d) => d.traffic?.rxBytes)),

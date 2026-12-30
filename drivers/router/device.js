@@ -26,7 +26,8 @@ const migrateCapabilities = require('../../lib/migrateCapabilities');
 
 const SYS_INFO_INTERVAL = 60 * 60 * 1000;
 const STORE_INTERVAL = 15 * 60 * 1000;
-const STORE_CHANGE_INTERVAL = 60 * 1000;
+const STORE_PRESENCE_INTERVAL = 5 * 60 * 1000;
+const STORE_NEW_DEVICE_INTERVAL = 60 * 1000;
 const INSTALL_RETRY_INTERVAL = 7 * 24 * 60 * 60 * 1000;
 const SYS_INFO_KEYS = ['name', 'firmwareVersion', 'luciVersion', 'model', 'architecture', 'totalMemoryMB'];
 const ROLE_KEYS = ['isInternetRouter', 'isDhcpServer', 'isFirewall', 'isAp'];
@@ -44,6 +45,8 @@ class RouterDevice extends Device {
       const { acceptHostKey } = this.getSettings();
       const options = {
         ...this.getSettings(),
+        // The last detected role, which the user can have overruled in the settings
+        ...this.getStoreValue('detectedRoles'),
         deviceCacheTTL: Math.max(60, 5 * pollingInterval),
         hostKey: acceptHostKey ? '' : this.getStoreValue('hostKey') || '',
       };
@@ -54,7 +57,7 @@ class RouterDevice extends Device {
       if (acceptHostKey) await this.setSettings({ acceptHostKey: false });
       if (await this.installPackages(sysInfo)) sysInfo = await this.router.getStaticRouterInfo();
       await this.updateSysInfo(sysInfo);
-      await migrateCapabilities(this, this.driver.getCapabilityList(sysInfo));
+      await migrateCapabilities(this, this.driver.getCapabilityList({ ...sysInfo, ...this.getRoles() }));
       this.lastSysInfoTm = Date.now();
       this.lastStoreTm = Date.now();
       this.registerListeners();
@@ -94,11 +97,18 @@ class RouterDevice extends Device {
     return installed;
   }
 
+  /** @returns {number} Time in ms between two writes of the known devices, which send the whole store. */
+  getStoreInterval() {
+    if (this.macs !== this.storedMacs) return STORE_NEW_DEVICE_INTERVAL;
+    return this.presence === this.storedPresence ? STORE_INTERVAL : STORE_PRESENCE_INTERVAL;
+  }
+
   async storeKnownDevices() {
     this.lastStoreTm = Date.now();
     if (!this.knownDevices || Object.keys(this.knownDevices).length === 0 || this.knownDevices === this.storedDevices) return;
     this.storedDevices = this.knownDevices;
     this.storedPresence = this.presence;
+    this.storedMacs = this.macs;
     await this.setStoreValue('knownDevices', this.knownDevices);
   }
 
@@ -186,8 +196,7 @@ class RouterDevice extends Device {
       }
       this.busy = true;
       this.skipCounter = 0;
-      const storeInterval = this.presence === this.storedPresence ? STORE_INTERVAL : STORE_CHANGE_INTERVAL;
-      if (now - this.lastStoreTm > storeInterval) await this.storeKnownDevices();
+      if (now - this.lastStoreTm > this.getStoreInterval()) await this.storeKnownDevices();
       if (now - this.lastSysInfoTm > SYS_INFO_INTERVAL) {
         const sysInfo = await this.router.getStaticRouterInfo();
         this.lastSysInfoTm = now;
@@ -258,7 +267,16 @@ class RouterDevice extends Device {
     return `${d}d ${h}h ${m}m`;
   }
 
-  /** @returns {Promise<boolean>} True if a role changed, which needs other capabilities. */
+  /** @returns {object} The roles in the settings: detected, or chosen by the user. */
+  getRoles() {
+    const settings = this.getSettings();
+    return Object.fromEntries(ROLE_KEYS.map((key) => [key, !!settings[key]]));
+  }
+
+  /**
+   * A role in the settings only follows the router when the detected role changes, so a choice of the user stays.
+   * @returns {Promise<boolean>} True if a role changed, which needs other capabilities.
+   */
   async updateSysInfo(sysInfo) {
     const current = this.getSettings();
     const changed = {};
@@ -266,12 +284,16 @@ class RouterDevice extends Device {
       const value = key === 'name' ? sysInfo.hostname : sysInfo[key];
       if (value && String(value) !== current[key]) changed[key] = String(value);
     }
-    const roles = ROLE_KEYS.filter((key) => !!sysInfo[key] !== !!current[key]);
-    for (const key of roles) changed[key] = !!sysInfo[key];
+    const detected = Object.fromEntries(ROLE_KEYS.map((key) => [key, !!sysInfo[key]]));
+    const lastDetected = this.getStoreValue('detectedRoles') || {};
+    const newlyDetected = ROLE_KEYS.filter((key) => detected[key] !== lastDetected[key]);
+    const roles = newlyDetected.filter((key) => detected[key] !== !!current[key]);
+    for (const key of roles) changed[key] = detected[key];
     if (Object.keys(changed).length > 0) {
       this.log(`${this.getName()} updating sysInfo`, changed);
       await this.setSettings(changed);
     }
+    if (newlyDetected.length > 0) await this.setStoreValue('detectedRoles', detected);
     return roles.length > 0;
   }
 
@@ -379,7 +401,6 @@ class RouterDevice extends Device {
     }
   }
 
-  // Runs a router command; errors are logged and shown to the user in their language
   async runCommand(description, command) {
     this.log(`${this.getName()} ${description}`);
     try {
@@ -450,6 +471,7 @@ class RouterDevice extends Device {
     if (this.onKnownDevicesChanged) return;
     this.onKnownDevicesChanged = (knownDevices) => {
       this.knownDevices = Object.fromEntries(knownDevices.map((d) => [d.mac, d]));
+      this.macs = knownDevices.map((d) => d.mac).sort().join();
       this.presence = knownDevices.map((d) => `${d.mac}${d.connected}`).sort().join();
     };
     this.driver.on('knownDevices', this.onKnownDevicesChanged);

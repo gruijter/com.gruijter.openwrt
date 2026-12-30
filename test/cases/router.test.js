@@ -133,3 +133,66 @@ test('a radio that is switched off stays in the lists', async () => {
   const { routerInfo } = await new FakeRouter(data).getRouterStatus();
   assert.deepStrictEqual(routerInfo.wifi.map(({ radio, band, interfaces }) => [radio, band, interfaces[0].ssid, interfaces[0].disabled]), [['radio0', '5GHz', 'home', true]]);
 });
+
+const dumpWith = (...interfaces) => JSON.stringify({ interface: interfaces });
+const DEFAULT_ROUTE = [{ target: '0.0.0.0', mask: 0 }];
+const wg0 = {
+  interface: 'wg0', up: true, proto: 'wireguard', l3_device: 'wg0', route: DEFAULT_ROUTE,
+};
+
+test('a VPN does not hide that the WAN is down', async () => {
+  const data = sections();
+  data.UCI_FW = JSON.stringify({ values: { z: { '.type': 'zone', name: 'wan', network: ['wan', 'wg0', 'ovpn'] } } });
+  const ovpn = {
+    interface: 'ovpn', up: true, proto: 'none', device: 'tun0', route: DEFAULT_ROUTE,
+  };
+  data.NET = dumpWith(wg0, ovpn, {
+    interface: 'wan', up: false, proto: 'dhcp', device: 'eth1',
+  });
+  data.NET_DUMP = data.NET;
+  const { routerInfo } = await new FakeRouter(data, { isInternetRouter: true }).getRouterStatus();
+  assert.deepStrictEqual([routerInfo.wan.interface, routerInfo.wan.up, routerInfo.isInternetRouter], ['eth1', false, true]);
+});
+
+test('a VPN is the WAN if there is no other', async () => {
+  const data = sections();
+  data.UCI_FW = JSON.stringify({ values: { z: { '.type': 'zone', name: 'wan', network: ['wg0'] } } });
+  data.NET = dumpWith(wg0);
+  data.NET_DUMP = data.NET;
+  const { routerInfo } = await new FakeRouter(data).getRouterStatus();
+  assert.deepStrictEqual([routerInfo.wan.interface, routerInfo.wan.up, routerInfo.isInternetRouter], ['wg0', true, true]);
+});
+
+test('no old WiFi values after all radios are switched off', async () => {
+  const wireless = (disabled) => JSON.stringify({
+    values: {
+      radio0: { '.type': 'wifi-device', band: '5g', disabled },
+      ap0: {
+        '.type': 'wifi-iface', device: 'radio0', mode: 'ap', ssid: 'home', network: 'lan',
+      },
+    },
+  });
+  const info = JSON.stringify({ ssid: 'home', frequency: 5180, noise: -95 });
+  const on = {
+    ...sections(),
+    UCI_WIFI: wireless('0'),
+    IW_DEVS: JSON.stringify({ devices: ['phy0-ap0'] }),
+    NET_WIFI: JSON.stringify({ radio0: { interfaces: [{ ifname: 'phy0-ap0', config: {} }] } }),
+    'phy0-ap0': info,
+    'WIFI:phy0-ap0': info,
+  };
+  const router = new FakeRouter(on);
+  const radios = async () => (await router.getRouterStatus()).routerInfo.wifi.map(({ radio, frequency }) => [radio, frequency]);
+  assert.deepStrictEqual(await radios(), [['radio0', 5180]]);
+  router.sections = { ...sections(), UCI_WIFI: wireless('1') };
+  await router.getStaticRouterInfo();
+  assert.deepStrictEqual(await radios(), [['radio0', null]]);
+});
+
+test('blocking fails and is reverted if the firewall is not saved', async () => {
+  const router = new FakeRouter(sections());
+  await router.getStaticRouterInfo();
+  router.cutAt = 'SAVED';
+  await assert.rejects(router.setDevice(MAC, 'block', 'wan'), { code: 'commandFailed' });
+  assert.strictEqual(router.commands.at(-1), 'uci revert firewall');
+});

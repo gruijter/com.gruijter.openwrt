@@ -177,7 +177,6 @@ module.exports = class MyDriver extends Homey.Driver {
     }
   }
 
-  // The flow cards only offer routers with this tile, so an access point cannot start them
   getFlowRouters(device, routerDevice) {
     const routers = this.getDevices();
     const own = routers.find((d) => d.getData().id === device.routerId) || routerDevice;
@@ -256,7 +255,6 @@ module.exports = class MyDriver extends Homey.Driver {
 
       if (isConnected === wasConnected && oldDevice && !isMoved) continue;
 
-      // An access point does not know names: give the main router time to report the new device
       if (!oldDevice && isConnected && (!device.name || device.name === 'unknown')) {
         if (!isWaiting) this.unnamedDevices.set(device.mac, Date.now());
         if (Date.now() - this.unnamedDevices.get(device.mac) < nameTimeout) continue;

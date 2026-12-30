@@ -375,3 +375,66 @@ test('after a start, the newest stored copy of a device counts', async () => {
   assert.deepStrictEqual(await start(stored(100, true), stored(200, false)), ['200 false']);
   assert.deepStrictEqual(await start(stored(100, false), stored(100, true)), ['100 false']);
 });
+
+test('device speed: no spike when a MAC address is added', async () => {
+  const settings = {};
+  const { device, values } = trackedDevice({ settings });
+  const start = Date.now();
+  const poll = async (seconds, rxPrimary, rxAlias) => {
+    const known = (mac, rxBytes) => ({
+      mac, connected: true, deviceTimestamp: start + seconds * 1000, traffic: { rxBytes, txBytes: 0 },
+    });
+    const found = device.findDevices([known(PRIMARY, rxPrimary), known(ALIAS, rxAlias)], device.getMonitoredMacs());
+    await device.updateHomeyDeviceState(device.mergeDeviceData(found));
+    return values.measure_download_speed;
+  };
+  await poll(0, 0, 2e9);
+  assert.strictEqual(await poll(30, 30e6, 2e9), 8);
+  settings.alias1 = ALIAS;
+  assert.strictEqual(await poll(60, 60e6, 2e9), 8);
+  assert.strictEqual(await poll(90, 75e6, 2.015e9), 8);
+  assert.strictEqual(await poll(150, 75e6, 2.015e9), 0);
+});
+
+test('a role that the user changed stays until the router itself changes', async () => {
+  const settings = { isAp: true, isDhcpServer: true };
+  const store = {};
+  const device = Object.assign(new RouterDevice(), {
+    log: () => {},
+    getName: () => 'test',
+    getSettings: () => ({ ...settings }),
+    setSettings: async (values) => Object.assign(settings, values),
+    getStoreValue: (key) => store[key],
+    setStoreValue: async (key, value) => {
+      store[key] = value;
+    },
+  });
+  const detected = { isAp: true, isDhcpServer: true };
+  assert.strictEqual(await device.updateSysInfo(detected), false);
+  settings.isAp = false;
+  assert.strictEqual(await device.updateSysInfo(detected), false);
+  assert.strictEqual(settings.isAp, false);
+  const tiles = new RouterDriver().getCapabilityList({ ...detected, ...device.getRoles() });
+  assert.ok(!tiles.some((cap) => cap.includes('wifi')) && tiles.includes('measure_attached_devices'));
+  assert.strictEqual(await device.updateSysInfo({ ...detected, isDhcpServer: false }), true);
+  assert.deepStrictEqual([settings.isAp, settings.isDhcpServer], [false, false]);
+  assert.strictEqual(await device.updateSysInfo({ isAp: false }), false);
+  assert.strictEqual(await device.updateSysInfo({ isAp: true }), true);
+  assert.strictEqual(settings.isAp, true);
+});
+
+test('known devices are stored soon after a new device, later when one comes or goes', async () => {
+  const device = Object.assign(new RouterDevice(), {
+    log: () => {}, getName: () => 'test', driver: { on: () => {} }, setStoreValue: async () => {},
+  });
+  device.registerListeners();
+  const minutes = (...known) => {
+    device.onKnownDevicesChanged(known.map(([mac, connected]) => ({ mac, connected })));
+    return device.getStoreInterval() / 60000;
+  };
+  assert.strictEqual(minutes(['A', true]), 1);
+  await device.storeKnownDevices();
+  assert.strictEqual(minutes(['A', true]), 15);
+  assert.strictEqual(minutes(['A', false]), 5);
+  assert.strictEqual(minutes(['A', false], ['B', true]), 1);
+});
