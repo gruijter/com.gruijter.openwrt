@@ -224,7 +224,7 @@ class RouterDevice extends Device {
     }
   }
 
-  /** @returns {object} Speeds in Mbit/s. */
+  /** @returns {object} Speeds in Mbit/s, empty if they cannot be measured yet. */
   calculateSpeed(newstats, oldstats) {
     try {
       if (!oldstats) return {};
@@ -363,11 +363,13 @@ class RouterDevice extends Device {
         measure_attached_devices: routerInfo.totalClientCount ?? null,
       };
       const speeds = this.calculateSpeed(routerInfo, oldStat);
+      // undefined keeps the last value until there is a measurement
+      const noSpeed = routerInfo?.wan?.up ? undefined : 0;
       const routerStates = {
         alarm_connectivity: !routerInfo?.wan?.up,
-        measure_download_speed: speeds.wanDs || 0,
-        measure_upload_speed: speeds.wanUs || 0,
-        measure_packet_errors: speeds.wanErrorRate || 0,
+        measure_download_speed: speeds.wanDs ?? noSpeed,
+        measure_upload_speed: speeds.wanUs ?? noSpeed,
+        measure_packet_errors: speeds.wanErrorRate ?? noSpeed,
       };
       const wifiStates = (suffix, min, max) => {
         // A tri-band router has two radios in one band

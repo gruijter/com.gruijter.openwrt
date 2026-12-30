@@ -438,3 +438,31 @@ test('known devices are stored soon after a new device, later when one comes or 
   assert.strictEqual(minutes(['A', false]), 5);
   assert.strictEqual(minutes(['A', false], ['B', true]), 1);
 });
+
+test('router speed keeps its value after a WAN failover, and is 0 while the WAN is down', async () => {
+  const values = {};
+  const device = Object.assign(new RouterDevice(), {
+    log: () => {},
+    error: (error) => {
+      throw error;
+    },
+    routerStatsHistory: [],
+    hasCapability: () => true,
+    setCapabilityValue: async (cap, value) => {
+      values[cap] = value;
+    },
+  });
+  const poll = async (seconds, name, rxBytes, up = true) => {
+    await device.updateHomeyDeviceState({
+      timestamp: 1e9 + seconds * 1000, wifi: [], wan: { up, interface: name, stats: { rxBytes, txBytes: 0 } },
+    });
+    return values.measure_download_speed;
+  };
+  await poll(0, 'eth1', 0);
+  await poll(15, 'eth1', 15e6);
+  assert.strictEqual(await poll(30, 'eth1', 30e6), 8);
+  assert.strictEqual(await poll(45, 'wwan0', 5e9), 8);
+  assert.strictEqual(await poll(60, 'wwan0', 5e9 + 30e6), 8);
+  assert.strictEqual(await poll(75, 'wwan0', 5e9 + 60e6), 16);
+  assert.strictEqual(await poll(90, null, 0, false), 0);
+});
