@@ -29,6 +29,8 @@
     "passwordHint": "Używane raz i niezapisywane; potem aplikacja używa własnego klucza SSH.",
     "key": "Klucz SSH (opcjonalnie)",
     "packages": "Instaluj brakujące pakiety na routerze",
+    "roles": "Wykryj ponownie role routera",
+    "rolesHint": "Router internetowy, serwer DHCP, zapora sieciowa i punkt dostępu Wi-Fi.",
     "packagesHint": "Potrzebne do pomiaru ruchu urządzeń i wybudzania urządzeń w innych sieciach."
   }
 }

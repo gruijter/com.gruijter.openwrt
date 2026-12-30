@@ -29,6 +29,8 @@
     "passwordHint": "Utilisé une seule fois et non enregistré ; l'application utilise ensuite sa propre clé SSH.",
     "key": "Clé SSH (facultatif)",
     "packages": "Installer les paquets manquants sur le routeur",
+    "roles": "Détecter à nouveau les rôles du routeur",
+    "rolesHint": "Routeur internet, serveur DHCP, pare-feu et point d'accès Wi-Fi.",
     "packagesHint": "Nécessaire pour le trafic par appareil et pour réveiller des appareils sur d'autres réseaux."
   }
 }

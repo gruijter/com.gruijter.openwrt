@@ -8,7 +8,8 @@
 			field('host').value = settings.host || '';
 			field('port').value = settings.sshPort || 22;
 			field('username').value = settings.username || 'root';
-			field('packages').style.display = 'none';
+			field('installPackages').checked = !!settings.installPackages;
+			field('roles').style.display = 'block';
 		}
 		Homey.hideLoadingOverlay();
 	}).catch((error) => {
@@ -26,6 +27,7 @@
 				password: field('password').value,
 				privateKey: field('privateKey').value.trim(),
 				installPackages: field('installPackages').checked,
+				detectRoles: field('detectRoles').checked,
 			});
 			Homey.hideLoadingOverlay();
 			if (result && result.done) Homey.done();
@@ -57,14 +59,22 @@
 	<label class="homey-form-label" for="privateKey" data-i18n="pair.key"></label>
 	<textarea class="homey-form-textarea" id="privateKey" rows="3" autocomplete="off" spellcheck="false"></textarea>
 </div>
-<div id="packages">
 <fieldset class="homey-form-checkbox-set">
 	<label class="homey-form-checkbox">
-		<input class="homey-form-checkbox-input" id="installPackages" type="checkbox" />
+		<input class="homey-form-checkbox-input" id="installPackages" type="checkbox" checked />
 		<span class="homey-form-checkbox-checkmark"></span>
 		<span class="homey-form-checkbox-text" data-i18n="pair.packages"></span>
 	</label>
 </fieldset>
 <p class="homey-subtitle" data-i18n="pair.packagesHint"></p>
+<div id="roles" style="display: none">
+<fieldset class="homey-form-checkbox-set">
+	<label class="homey-form-checkbox">
+		<input class="homey-form-checkbox-input" id="detectRoles" type="checkbox" checked />
+		<span class="homey-form-checkbox-checkmark"></span>
+		<span class="homey-form-checkbox-text" data-i18n="pair.roles"></span>
+	</label>
+</fieldset>
+<p class="homey-subtitle" data-i18n="pair.rolesHint"></p>
 </div>
 <button class="homey-button-primary-full" onclick="save()" data-i18n="pair.connect"></button>

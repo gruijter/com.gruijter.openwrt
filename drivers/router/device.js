@@ -30,6 +30,7 @@ const STORE_PRESENCE_INTERVAL = 5 * 60 * 1000;
 const STORE_NEW_DEVICE_INTERVAL = 60 * 1000;
 const INSTALL_RETRY_INTERVAL = 7 * 24 * 60 * 60 * 1000;
 const SYS_INFO_KEYS = ['name', 'firmwareVersion', 'luciVersion', 'model', 'architecture', 'totalMemoryMB'];
+const PACKAGES = ['nlbwmon', 'etherwake'];
 const LOGIN_ERRORS = ['authFailed', 'invalidKey'];
 const ROLE_KEYS = ['isInternetRouter', 'isDhcpServer', 'isFirewall', 'isAp'];
 
@@ -59,8 +60,8 @@ class RouterDevice extends Device {
       // Devices from before the key login still have a password, which a key without passphrase does not need
       if (options.password && options.privateKey && !Router.hasPassphrase(options.privateKey)) await this.setSettings({ password: '' });
       this.removeOldKey().catch(this.error);
-      if (await this.installPackages(sysInfo)) sysInfo = await this.router.getStaticRouterInfo();
       await this.updateSysInfo(sysInfo);
+      if (await this.installPackages(sysInfo)) sysInfo = await this.router.getStaticRouterInfo();
       await migrateCapabilities(this, this.driver.getCapabilityList({ ...sysInfo, ...this.getRoles() }));
       this.lastSysInfoTm = Date.now();
       this.lastStoreTm = Date.now();
@@ -85,8 +86,9 @@ class RouterDevice extends Device {
   async installPackages(sysInfo) {
     if (!this.getSettings().installPackages) return false;
     const missing = [];
-    if (sysInfo.isInternetRouter && !sysInfo.isNlbwmonInstalled) missing.push('luci-app-nlbwmon');
-    if (sysInfo.isDhcpServer && !sysInfo.etherWakePath) missing.push('etherwake');
+    const roles = this.getRoles();
+    if (sysInfo.isInternetRouter && roles.isInternetRouter && !sysInfo.isNlbwmonInstalled) missing.push('nlbwmon');
+    if (sysInfo.isDhcpServer && roles.isDhcpServer && !sysInfo.etherWakePath) missing.push('etherwake');
     let installed = false;
     for (const name of missing) {
       const key = `install_${name}`;
@@ -142,7 +144,7 @@ class RouterDevice extends Device {
   }
 
   async allowPackageRetry() {
-    for (const name of ['luci-app-nlbwmon', 'etherwake']) await this.unsetStoreValue(`install_${name}`);
+    for (const name of PACKAGES) await this.unsetStoreValue(`install_${name}`);
   }
 
   /** Keeps the login that is replaced, to remove its key from the router once the new login works. */
@@ -172,10 +174,11 @@ class RouterDevice extends Device {
   }
 
   /** Stores the login after a repair. The password of a device from before the key login is erased. */
-  async setLogin(settings, hostKey) {
+  async setLogin(settings, hostKey, detectRoles = false) {
     this.keepOldLogin(this.getSettings());
     await this.setSettings({ ...settings, password: '' });
     await this.setStoreValue('hostKey', hostKey);
+    if (detectRoles) await this.unsetStoreValue('detectedRoles'); // The next start overwrites the role settings
     await this.allowPackageRetry(); // The router can be reset or replaced
     this.initRun += 1;
     if (this.skipWait) this.skipWait();

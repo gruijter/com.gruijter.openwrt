@@ -29,6 +29,8 @@
     "passwordHint": "Bruges én gang og gemmes ikke; derefter bruger appen sin egen SSH-nøgle.",
     "key": "SSH-nøgle (valgfri)",
     "packages": "Installer manglende pakker på routeren",
+    "roles": "Registrer routerens roller igen",
+    "rolesHint": "Internetrouter, DHCP-server, firewall og Wi-Fi-adgangspunkt.",
     "packagesHint": "Nødvendigt for trafik pr. enhed og for at vække enheder i andre netværk."
   }
 }

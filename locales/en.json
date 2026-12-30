@@ -29,6 +29,8 @@
     "passwordHint": "Used once and not stored; after that the app uses its own SSH key.",
     "key": "SSH key (optional)",
     "packages": "Install missing packages on the router",
+    "roles": "Detect the router's roles again",
+    "rolesHint": "Internet router, DHCP server, firewall and Wi-Fi access point.",
     "packagesHint": "Needed for traffic per device and for waking devices in other networks."
   }
 }

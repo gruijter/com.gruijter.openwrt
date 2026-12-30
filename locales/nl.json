@@ -29,6 +29,8 @@
     "passwordHint": "Wordt één keer gebruikt en niet opgeslagen; daarna gebruikt de app een eigen SSH-sleutel.",
     "key": "SSH-sleutel (optioneel)",
     "packages": "Ontbrekende pakketten op de router installeren",
+    "roles": "Rollen van de router opnieuw detecteren",
+    "rolesHint": "Internetrouter, DHCP-server, firewall en wifi-toegangspunt.",
     "packagesHint": "Nodig voor verkeer per apparaat en om apparaten in andere netwerken te wekken."
   }
 }

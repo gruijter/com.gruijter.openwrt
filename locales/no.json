@@ -29,6 +29,8 @@
     "passwordHint": "Brukes én gang og lagres ikke; deretter bruker appen sin egen SSH-nøkkel.",
     "key": "SSH-nøkkel (valgfri)",
     "packages": "Installer manglende pakker på ruteren",
+    "roles": "Finn ruterens roller på nytt",
+    "rolesHint": "Internettruter, DHCP-server, brannmur og Wi-Fi-aksesspunkt.",
     "packagesHint": "Nødvendig for trafikk per enhet og for å vekke enheter i andre nettverk."
   }
 }

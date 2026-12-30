@@ -210,6 +210,34 @@ test('a repair erases the old password and restarts the device at once', async (
   assert.deepStrictEqual([settings, store, starts], [{ password: '', privateKey: 'key' }, { hostKey: 'identity' }, 1]);
 });
 
+test('a repair detects the roles again, unless the user does not want that', async () => {
+  const repair = async (detectRoles) => {
+    const detected = {
+      isInternetRouter: false, isDhcpServer: false, isFirewall: false, isAp: true,
+    };
+    const settings = { ...detected, isDhcpServer: true };
+    const store = { detectedRoles: detected };
+    const device = Object.assign(new RouterDevice(), {
+      log: () => {},
+      getName: () => 'test',
+      getSettings: () => settings,
+      setSettings: async (values) => Object.assign(settings, values),
+      getStoreValue: (key) => store[key],
+      setStoreValue: async (key, value) => {
+        store[key] = value;
+      },
+      unsetStoreValue: async (key) => {
+        delete store[key];
+      },
+      restartDevice: async () => {},
+    });
+    await device.setLogin({}, 'identity', detectRoles);
+    await device.updateSysInfo(detected);
+    return settings.isDhcpServer;
+  };
+  assert.deepStrictEqual([await repair(true), await repair(false)], [false, true]);
+});
+
 test('a retry that fails after a repair does not make the device unavailable', async () => {
   const unavailable = [];
   const oldRun = {};
@@ -301,20 +329,25 @@ test('a repair refuses the address of another router before a key is installed',
   assert.strictEqual(routerInfo.uniqueId, 'AA:AA:AA:AA:AA:AA');
 }));
 
-test('a repair accepts the new identity of a router that was reset', () => withRouter(async (address) => {
+test('a repair accepts the new identity of a router that was reset, and shows and saves the choice for packages', () => withRouter(async (address) => {
   const handlers = {};
   let identity;
+  let saved = {};
   const device = {
-    getSettings: () => ({}),
+    getSettings: () => saved,
     getData: () => ({}),
     getStoreValue: () => 'ssh-ed25519 old',
     setLogin: async (settings, hostKey) => {
       identity = hostKey;
+      saved = settings;
     },
   };
   await createDriver('aaaaaaaaaaaaaaaa', [device]).onRepair({ setHandler: (name, handler) => Object.assign(handlers, { [name]: handler }) }, device);
   assert.deepStrictEqual(await handlers.pairSettings({ ...address, password: 'secret' }), { done: true });
   assert.match(identity, /^ssh-ed25519 (?!old)/);
+  assert.strictEqual((await handlers.getSettings()).installPackages, false);
+  await handlers.pairSettings({ ...address, password: 'secret', installPackages: true });
+  assert.strictEqual((await handlers.getSettings()).installPackages, true);
 }));
 
 test('pair and repair use the same view, and no setting holds a password', () => {

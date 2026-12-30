@@ -29,6 +29,8 @@
     "passwordHint": "Usata una sola volta e non salvata; poi l'app usa la propria chiave SSH.",
     "key": "Chiave SSH (facoltativa)",
     "packages": "Installa i pacchetti mancanti sul router",
+    "roles": "Rileva di nuovo i ruoli del router",
+    "rolesHint": "Router Internet, server DHCP, firewall e punto di accesso Wi-Fi.",
     "packagesHint": "Necessario per il traffico per dispositivo e per riattivare dispositivi in altre reti."
   }
 }

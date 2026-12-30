@@ -29,6 +29,8 @@
     "passwordHint": "Wird einmal verwendet und nicht gespeichert; danach nutzt die App ihren eigenen SSH-Schlüssel.",
     "key": "SSH-Schlüssel (optional)",
     "packages": "Fehlende Pakete auf dem Router installieren",
+    "roles": "Rollen des Routers erneut erkennen",
+    "rolesHint": "Internet-Router, DHCP-Server, Firewall und WLAN-Zugangspunkt.",
     "packagesHint": "Nötig für den Datenverkehr pro Gerät und zum Aufwecken von Geräten in anderen Netzwerken."
   }
 }

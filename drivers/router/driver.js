@@ -168,15 +168,19 @@ module.exports = class MyDriver extends Homey.Driver {
 
   async onRepair(session, device) {
     session.setHandler('getSettings', async () => {
-      const { host, sshPort, username } = device.getSettings();
-      return { host, sshPort, username };
+      const {
+        host, sshPort, username, installPackages,
+      } = device.getSettings();
+      return {
+        host, sshPort, username, installPackages: !!installPackages,
+      };
     });
 
     session.setHandler('pairSettings', async (data) => {
       try {
         const { router, routerInfo, settings } = await this.connect(data, device);
         await router.logout().catch(this.error);
-        await device.setLogin({ ...settings, id: routerInfo.uniqueId }, router.hostKey);
+        await device.setLogin({ ...settings, id: routerInfo.uniqueId, installPackages: !!data.installPackages }, router.hostKey, !!data.detectRoles);
         return { done: true };
       } catch (error) {
         this.error(error);

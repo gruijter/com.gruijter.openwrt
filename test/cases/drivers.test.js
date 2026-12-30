@@ -101,25 +101,31 @@ test('no roaming flow while the previous access point has not reported since the
   advance(3600);
 });
 
-test('packages are only installed if the user allows it', async () => {
-  const run = async (installPackages) => {
+test('packages are only installed if the user allows it, on a router that needs them', async () => {
+  const run = async (installPackages, detected, roles = detected) => {
     const installed = [];
     const store = {};
     await Object.assign(new RouterDevice(), {
       log: () => {},
       error: () => {},
       getName: () => 'test',
-      getSettings: () => ({ installPackages }),
+      getSettings: () => ({ installPackages, ...roles }),
       getStoreValue: (key) => store[key],
       setStoreValue: async (key, value) => {
         store[key] = value;
       },
       router: { installPackage: async (name) => installed.push(name) },
-    }).installPackages({ isInternetRouter: true, isDhcpServer: true });
+    }).installPackages(detected);
     return installed;
   };
-  assert.deepStrictEqual(await run(undefined), []);
-  assert.deepStrictEqual(await run(true), ['luci-app-nlbwmon', 'etherwake']);
+  const main = { isInternetRouter: true, isDhcpServer: true };
+  const accessPoint = { isInternetRouter: false, isDhcpServer: false };
+  assert.deepStrictEqual(await run(undefined, main), []);
+  assert.deepStrictEqual(await run(true, main), ['nlbwmon', 'etherwake']);
+  assert.deepStrictEqual(await run(true, { ...main, isNlbwmonInstalled: true, etherWakePath: '/usr/bin/etherwake' }), []);
+  assert.deepStrictEqual(await run(true, accessPoint), []);
+  assert.deepStrictEqual(await run(true, accessPoint, main), []);
+  assert.deepStrictEqual(await run(true, main, accessPoint), []);
 });
 
 test('migration removes only surplus tiles and keeps values', async () => {

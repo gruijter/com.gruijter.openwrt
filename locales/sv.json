@@ -29,6 +29,8 @@
     "passwordHint": "Används en gång och sparas inte; därefter använder appen sin egen SSH-nyckel.",
     "key": "SSH-nyckel (valfri)",
     "packages": "Installera saknade paket på routern",
+    "roles": "Identifiera routerns roller igen",
+    "rolesHint": "Internetrouter, DHCP-server, brandvägg och Wi-Fi-accesspunkt.",
     "packagesHint": "Behövs för trafik per enhet och för att väcka enheter i andra nätverk."
   }
 }
