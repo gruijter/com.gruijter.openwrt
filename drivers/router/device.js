@@ -30,6 +30,7 @@ const STORE_PRESENCE_INTERVAL = 5 * 60 * 1000;
 const STORE_NEW_DEVICE_INTERVAL = 60 * 1000;
 const INSTALL_RETRY_INTERVAL = 7 * 24 * 60 * 60 * 1000;
 const SYS_INFO_KEYS = ['name', 'firmwareVersion', 'luciVersion', 'model', 'architecture', 'totalMemoryMB'];
+const LOGIN_ERRORS = ['authFailed', 'invalidKey'];
 const ROLE_KEYS = ['isInternetRouter', 'isDhcpServer', 'isFirewall', 'isAp'];
 
 class RouterDevice extends Device {
@@ -42,19 +43,19 @@ class RouterDevice extends Device {
       this.watchDogCounter = 10;
       this.routerStatsHistory = [];
       const pollingInterval = this.getSettings().pollingInterval || 15;
-      const { acceptHostKey } = this.getSettings();
       const options = {
         ...this.getSettings(),
         // The last detected role, which the user can have overruled in the settings
         ...this.getStoreValue('detectedRoles'),
         deviceCacheTTL: Math.max(60, 5 * pollingInterval),
-        hostKey: acceptHostKey ? '' : this.getStoreValue('hostKey') || '',
+        hostKey: this.getStoreValue('hostKey') || '',
       };
       if (!this.router) this.router = new Router(options);
       this.router.updateOptions(options);
       let sysInfo = await this.router.getStaticRouterInfo();
       if (this.router.hostKey !== this.getStoreValue('hostKey')) await this.setStoreValue('hostKey', this.router.hostKey);
-      if (acceptHostKey) await this.setSettings({ acceptHostKey: false });
+      // Devices from before the key login still have a password, which a key without passphrase does not need
+      if (options.password && options.privateKey && !Router.hasPassphrase(options.privateKey)) await this.setSettings({ password: '' });
       if (await this.installPackages(sysInfo)) sysInfo = await this.router.getStaticRouterInfo();
       await this.updateSysInfo(sysInfo);
       await migrateCapabilities(this, this.driver.getCapabilityList({ ...sysInfo, ...this.getRoles() }));
@@ -66,7 +67,8 @@ class RouterDevice extends Device {
       this.log(`${this.getName()} has been initialized`);
     } catch (error) {
       this.error(error);
-      this.setUnavailable(this.driver.translateError(error)).catch(() => null);
+      const text = LOGIN_ERRORS.includes(error.code) ? this.homey.__('errors.repair') : this.driver.translateError(error);
+      this.setUnavailable(text).catch(() => null);
       this.restartDevice(60 * 1000).catch(this.error);
     }
   }
@@ -133,9 +135,19 @@ class RouterDevice extends Device {
     return this.homey.__('settings.restart');
   }
 
+  /** Stores the login after a repair. The password of a device from before the key login is erased. */
+  async setLogin(settings, hostKey) {
+    await this.setSettings({ ...settings, password: '' });
+    await this.setStoreValue('hostKey', hostKey);
+    if (this.skipWait) this.skipWait();
+    else this.restartDevice(1000).catch(this.error);
+  }
+
   async onDeleted() {
     this.deleted = true;
     await this.stopPolling();
+    const keyTag = Router.getKeyTag(this.getSettings().privateKey);
+    if (keyTag && this.router) await this.router.removeKeys(keyTag).catch(this.error);
     await this.destroyListeners();
     this.log('Device deleted', this.getName());
   }
@@ -170,7 +182,10 @@ class RouterDevice extends Device {
       await this.storeKnownDevices();
       const dly = delay || 2000;
       this.log(`Device will restart in ${dly / 1000} seconds`);
-      await this.wait(dly);
+      await Promise.race([this.wait(dly), new Promise((resolve) => {
+        this.skipWait = resolve;
+      })]);
+      this.skipWait = null;
       this.restarting = false;
       if (this.deleted) return;
       this.onInit().catch(this.error);

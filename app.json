@@ -3004,6 +3004,11 @@
           "template": "add_devices"
         }
       ],
+      "repair": [
+        {
+          "id": "router_repair"
+        }
+      ],
       "id": "router",
       "settings": [
         {
@@ -3245,94 +3250,39 @@
               "value": "root"
             },
             {
-              "id": "password",
-              "type": "password",
-              "label": {
-                "en": "Password",
-                "nl": "Wachtwoord",
-                "da": "Adgangskode",
-                "de": "Passwort",
-                "es": "Contraseña",
-                "fr": "Mot de passe",
-                "it": "Password",
-                "no": "Passord",
-                "sv": "Lösenord",
-                "pl": "Hasło",
-                "ru": "Пароль",
-                "ko": "비밀번호",
-                "ar": "كلمة المرور"
-              },
-              "value": ""
-            },
-            {
               "id": "privateKey",
               "type": "password",
               "label": {
-                "en": "SSH key (optional)",
-                "nl": "SSH-sleutel (optioneel)",
-                "da": "SSH-nøgle (valgfri)",
-                "de": "SSH-Schlüssel (optional)",
-                "es": "Clave SSH (opcional)",
-                "fr": "Clé SSH (facultatif)",
-                "it": "Chiave SSH (facoltativa)",
-                "no": "SSH-nøkkel (valgfri)",
-                "sv": "SSH-nyckel (valfri)",
-                "pl": "Klucz SSH (opcjonalnie)",
-                "ru": "SSH-ключ (необязательно)",
-                "ko": "SSH 키 (선택 사항)",
-                "ar": "مفتاح SSH (اختياري)"
+                "en": "SSH key",
+                "nl": "SSH-sleutel",
+                "da": "SSH-nøgle",
+                "de": "SSH-Schlüssel",
+                "es": "Clave SSH",
+                "fr": "Clé SSH",
+                "it": "Chiave SSH",
+                "no": "SSH-nøkkel",
+                "sv": "SSH-nyckel",
+                "pl": "Klucz SSH",
+                "ru": "SSH-ключ",
+                "ko": "SSH 키",
+                "ar": "مفتاح SSH"
               },
               "hint": {
-                "en": "Log in with this key; enter its passphrase, if any, as password.",
-                "nl": "Log in met deze sleutel; vul een eventuele wachtwoordzin in als wachtwoord.",
-                "da": "Log ind med denne nøgle; angiv en eventuel adgangssætning som adgangskode.",
-                "de": "Anmeldung mit diesem Schlüssel; eine eventuelle Passphrase als Passwort eingeben.",
-                "es": "Inicia sesión con esta clave; introduce su frase de contraseña, si la tiene, como contraseña.",
-                "fr": "Connexion avec cette clé ; saisissez son éventuelle phrase secrète comme mot de passe.",
-                "it": "Accedi con questa chiave; inserisci l'eventuale passphrase come password.",
-                "no": "Logg inn med denne nøkkelen; skriv inn en eventuell passordfrase som passord.",
-                "sv": "Logga in med denna nyckel; ange en eventuell lösenfras som lösenord.",
-                "pl": "Logowanie tym kluczem; ewentualne hasło klucza wpisz jako hasło.",
-                "ru": "Вход с этим ключом; парольную фразу, если она есть, введите как пароль.",
-                "ko": "이 키로 로그인합니다. 암호문이 있으면 비밀번호로 입력하세요.",
-                "ar": "تسجيل الدخول بهذا المفتاح؛ أدخل عبارة المرور، إن وجدت، ككلمة مرور."
+                "en": "The app logs in with this key; you can replace it with your own key without a passphrase.",
+                "nl": "De app logt in met deze sleutel; je kunt hem vervangen door een eigen sleutel zonder wachtwoordzin.",
+                "da": "Appen logger ind med denne nøgle; du kan erstatte den med din egen nøgle uden adgangssætning.",
+                "de": "Die App meldet sich mit diesem Schlüssel an; du kannst ihn durch einen eigenen Schlüssel ohne Passphrase ersetzen.",
+                "es": "La aplicación inicia sesión con esta clave; puedes sustituirla por la tuya sin frase de contraseña.",
+                "fr": "L'application se connecte avec cette clé ; vous pouvez la remplacer par votre propre clé sans phrase secrète.",
+                "it": "L'app accede con questa chiave; puoi sostituirla con una tua chiave senza passphrase.",
+                "no": "Appen logger inn med denne nøkkelen; du kan erstatte den med din egen nøkkel uten passordfrase.",
+                "sv": "Appen loggar in med den här nyckeln; du kan ersätta den med en egen nyckel utan lösenfras.",
+                "pl": "Aplikacja loguje się tym kluczem; możesz go zastąpić własnym kluczem bez hasła.",
+                "ru": "Приложение входит с этим ключом; его можно заменить своим ключом без парольной фразы.",
+                "ko": "앱은 이 키로 로그인하며, 암호 문구가 없는 본인의 키로 바꿀 수 있습니다.",
+                "ar": "يسجّل التطبيق الدخول بهذا المفتاح؛ يمكنك استبداله بمفتاحك الخاص بدون عبارة مرور."
               },
               "value": ""
-            },
-            {
-              "id": "acceptHostKey",
-              "type": "checkbox",
-              "label": {
-                "en": "Accept new router identity",
-                "nl": "Nieuwe routeridentiteit accepteren",
-                "da": "Accepter ny routeridentitet",
-                "de": "Neue Router-Identität akzeptieren",
-                "es": "Aceptar la nueva identidad del router",
-                "fr": "Accepter la nouvelle identité du routeur",
-                "it": "Accetta la nuova identità del router",
-                "no": "Godta ny ruteridentitet",
-                "sv": "Godkänn ny routeridentitet",
-                "pl": "Zaakceptuj nową tożsamość routera",
-                "ru": "Принять новый идентификатор маршрутизатора",
-                "ko": "새 라우터 ID 승인",
-                "ar": "قبول هوية الراوتر الجديدة"
-              },
-              "hint": {
-                "en": "Only use this after you reset or replaced the router.",
-                "nl": "Gebruik dit alleen nadat je de router hebt gereset of vervangen.",
-                "da": "Brug kun dette, efter du har nulstillet eller udskiftet routeren.",
-                "de": "Nur verwenden, nachdem du den Router zurückgesetzt oder ersetzt hast.",
-                "es": "Úsalo solo después de restablecer o reemplazar el router.",
-                "fr": "À utiliser uniquement après avoir réinitialisé ou remplacé le routeur.",
-                "it": "Da usare solo dopo aver ripristinato o sostituito il router.",
-                "no": "Bruk dette bare etter at du har tilbakestilt eller byttet ruteren.",
-                "sv": "Använd detta endast efter att du har återställt eller bytt ut routern.",
-                "pl": "Używaj tylko po zresetowaniu lub wymianie routera.",
-                "ru": "Используйте только после сброса или замены маршрутизатора.",
-                "ko": "라우터를 초기화하거나 교체한 후에만 사용하세요.",
-                "ar": "استخدم هذا فقط بعد إعادة ضبط الراوتر أو استبداله."
-              },
-              "value": false
             }
           ]
         },

@@ -11,7 +11,9 @@
     "invalidPassword": "Invalid WakeOnLan password.",
     "routerNotFound": "Router not found.",
     "invalidKey": "Invalid SSH key or passphrase.",
-    "hostKeyChanged": "This router has a new identity; accept it in the settings if you reset or replaced it."
+    "hostKeyChanged": "This router has a new identity; choose Repair if you reset or replaced it.",
+    "keyInstallFailed": "The router does not accept the app's SSH key.",
+    "repair": "Can't log in; choose Repair for this device and log in again."
   },
   "settings": {
     "restart": "The router reconnects with the new settings."
@@ -23,6 +25,7 @@
     "port": "SSH port",
     "username": "Username",
     "password": "Password",
+    "passwordHint": "Used once and not stored; after that the app uses its own SSH key.",
     "key": "SSH key (optional)",
     "packages": "Install missing packages on the router",
     "packagesHint": "Needed for traffic per device and for waking devices in other networks."

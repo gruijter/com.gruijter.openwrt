@@ -75,19 +75,51 @@ module.exports = class MyDriver extends Homey.Driver {
     this.log(`${this.id} driver has been initialized`);
   }
 
+  /**
+   * Logs in with what the user entered. A password or passphrase is used once and never stored: the router gets a key.
+   * @param {object} data - host, port, username, password and privateKey.
+   * @param {Device} [device] - The device to repair.
+   * @returns {Promise<{router: Router, settings: object}>} A router that is logged in, and the settings for the next logins.
+   */
+  async connect(data, device) {
+    const { password, host } = data;
+    const username = data.username || 'root';
+    const sshPort = Number(data.port) || 22;
+    let { privateKey } = data;
+    const router = new Router({
+      host, sshPort, username, password, privateKey,
+    });
+    try {
+      await router.login();
+      if (!privateKey || Router.hasPassphrase(privateKey)) {
+        const tagPrefix = Router.getKeyTagPrefix(await this.homey.cloud.getHomeyId());
+        privateKey = await router.installKey(tagPrefix);
+        // Left by the previous login of this device or by a pairing that was not completed
+        const inUse = this.getDevices().filter((d) => d !== device).map((d) => Router.getKeyTag(d.getSettings().privateKey)).filter(Boolean);
+        await router.removeKeys(tagPrefix, [...inUse, Router.getKeyTag(privateKey)]).catch(this.error);
+      }
+    } catch (error) {
+      await router.logout().catch(this.error);
+      throw error;
+    }
+    return {
+      router,
+      settings: {
+        host, sshPort, username, privateKey,
+      },
+    };
+  }
+
   async onPair(session) {
     let deviceList = [];
+
+    session.setHandler('getSettings', async () => null);
 
     session.setHandler('pairSettings', async (data) => {
       let router;
       try {
-        const username = data.username === '' ? 'root' : data.username;
-        const { password, host, privateKey } = data;
-        const sshPort = Number(data.port) || 22;
-        router = new Router({
-          host, sshPort, username, password, privateKey,
-        });
-        await router.login();
+        const login = await this.connect(data);
+        router = login.router;
         const routerInfo = await router.getStaticRouterInfo();
         const capabilities = this.getCapabilityList(routerInfo);
         deviceList = [{
@@ -98,11 +130,7 @@ module.exports = class MyDriver extends Homey.Driver {
           capabilities,
           store: { hostKey: router.hostKey },
           settings: {
-            username,
-            password,
-            host,
-            sshPort,
-            privateKey,
+            ...login.settings,
             installPackages: !!data.installPackages,
             id: routerInfo.uniqueId,
             name: routerInfo.hostname,
@@ -119,7 +147,7 @@ module.exports = class MyDriver extends Homey.Driver {
           },
         }];
         await session.showView('list_devices');
-        return deviceList;
+        return null;
       } catch (error) {
         this.error(error);
         throw Error(this.translateError(error));
@@ -130,6 +158,25 @@ module.exports = class MyDriver extends Homey.Driver {
 
     session.setHandler('list_devices', async () => {
       return deviceList;
+    });
+  }
+
+  async onRepair(session, device) {
+    session.setHandler('getSettings', async () => {
+      const { host, sshPort, username } = device.getSettings();
+      return { host, sshPort, username };
+    });
+
+    session.setHandler('pairSettings', async (data) => {
+      try {
+        const { router, settings } = await this.connect(data, device);
+        await router.logout().catch(this.error);
+        await device.setLogin(settings, router.hostKey);
+        return { done: true };
+      } catch (error) {
+        this.error(error);
+        throw Error(this.translateError(error));
+      }
     });
   }
 

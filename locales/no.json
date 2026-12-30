@@ -11,7 +11,9 @@
     "invalidPassword": "Ugyldig WakeOnLan-passord.",
     "routerNotFound": "Fant ikke ruteren.",
     "invalidKey": "Ugyldig SSH-nøkkel eller passordfrase.",
-    "hostKeyChanged": "Ruteren har en ny identitet; godta den i innstillingene hvis du har tilbakestilt eller byttet den."
+    "hostKeyChanged": "Ruteren har en ny identitet; velg Reparer hvis du har tilbakestilt eller byttet den.",
+    "keyInstallFailed": "Ruteren godtar ikke appens SSH-nøkkel.",
+    "repair": "Innlogging mislyktes; velg Reparer for denne enheten og logg inn på nytt."
   },
   "settings": {
     "restart": "Ruteren kobler til på nytt med de nye innstillingene."
@@ -23,6 +25,7 @@
     "port": "SSH-port",
     "username": "Brukernavn",
     "password": "Passord",
+    "passwordHint": "Brukes én gang og lagres ikke; deretter bruker appen sin egen SSH-nøkkel.",
     "key": "SSH-nøkkel (valgfri)",
     "packages": "Installer manglende pakker på ruteren",
     "packagesHint": "Nødvendig for trafikk per enhet og for å vekke enheter i andre nettverk."

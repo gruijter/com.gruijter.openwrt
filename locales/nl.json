@@ -11,7 +11,9 @@
     "invalidPassword": "Ongeldig WakeOnLan-wachtwoord.",
     "routerNotFound": "Router niet gevonden.",
     "invalidKey": "Ongeldige SSH-sleutel of wachtwoordzin.",
-    "hostKeyChanged": "Deze router heeft een nieuwe identiteit; accepteer die in de instellingen als je hem hebt gereset of vervangen."
+    "hostKeyChanged": "Deze router heeft een nieuwe identiteit; kies Repareren als je hem hebt gereset of vervangen.",
+    "keyInstallFailed": "De router accepteert de SSH-sleutel van de app niet.",
+    "repair": "Inloggen lukt niet; kies Repareren bij dit apparaat en log opnieuw in."
   },
   "settings": {
     "restart": "De router maakt opnieuw verbinding met de nieuwe instellingen."
@@ -23,6 +25,7 @@
     "port": "SSH-poort",
     "username": "Gebruikersnaam",
     "password": "Wachtwoord",
+    "passwordHint": "Wordt één keer gebruikt en niet opgeslagen; daarna gebruikt de app een eigen SSH-sleutel.",
     "key": "SSH-sleutel (optioneel)",
     "packages": "Ontbrekende pakketten op de router installeren",
     "packagesHint": "Nodig voor verkeer per apparaat en om apparaten in andere netwerken te wekken."

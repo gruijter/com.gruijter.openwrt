@@ -1,0 +1,70 @@
+<script>
+	Homey.setTitle(Homey.__('pair.title'));
+	const field = (id) => document.getElementById(id);
+
+	// Only a repair has settings
+	Homey.emit('getSettings').then((settings) => {
+		if (settings) {
+			field('host').value = settings.host || '';
+			field('port').value = settings.sshPort || 22;
+			field('username').value = settings.username || 'root';
+			field('packages').style.display = 'none';
+		}
+		Homey.hideLoadingOverlay();
+	}).catch((error) => {
+		Homey.hideLoadingOverlay();
+		Homey.alert(error, 'error');
+	});
+
+	async function save() {
+		try {
+			Homey.showLoadingOverlay();
+			const result = await Homey.emit('pairSettings', {
+				host: field('host').value.trim(),
+				port: Number(field('port').value) || 22,
+				username: field('username').value.trim(),
+				password: field('password').value,
+				privateKey: field('privateKey').value.trim(),
+				installPackages: field('installPackages').checked,
+			});
+			Homey.hideLoadingOverlay();
+			if (result && result.done) Homey.done();
+		} catch (error) {
+			Homey.hideLoadingOverlay();
+			Homey.alert(error, 'error');
+		}
+	}
+</script>
+
+<div class="homey-form-group">
+	<label class="homey-form-label" for="host" data-i18n="pair.host"></label>
+	<input class="homey-form-input" id="host" type="text" placeholder="192.168.1.1" value="" />
+</div>
+<div class="homey-form-group">
+	<label class="homey-form-label" for="port" data-i18n="pair.port"></label>
+	<input class="homey-form-input" id="port" type="number" placeholder="22" value="22" />
+</div>
+<div class="homey-form-group">
+	<label class="homey-form-label" for="username" data-i18n="pair.username"></label>
+	<input class="homey-form-input" id="username" type="text" value="root" />
+</div>
+<div class="homey-form-group">
+	<label class="homey-form-label" for="password" data-i18n="pair.password"></label>
+	<input class="homey-form-input" id="password" type="password" value="" />
+	<p class="homey-subtitle" data-i18n="pair.passwordHint"></p>
+</div>
+<div class="homey-form-group">
+	<label class="homey-form-label" for="privateKey" data-i18n="pair.key"></label>
+	<textarea class="homey-form-textarea" id="privateKey" rows="3" autocomplete="off" spellcheck="false"></textarea>
+</div>
+<div id="packages">
+<fieldset class="homey-form-checkbox-set">
+	<label class="homey-form-checkbox">
+		<input class="homey-form-checkbox-input" id="installPackages" type="checkbox" />
+		<span class="homey-form-checkbox-checkmark"></span>
+		<span class="homey-form-checkbox-text" data-i18n="pair.packages"></span>
+	</label>
+</fieldset>
+<p class="homey-subtitle" data-i18n="pair.packagesHint"></p>
+</div>
+<button class="homey-button-primary-full" onclick="save()" data-i18n="pair.connect"></button>

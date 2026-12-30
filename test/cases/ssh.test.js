@@ -2,8 +2,14 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
+const { execFile } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { Server, utils } = require('ssh2');
 const { Router } = require('../helpers');
+const RouterDriver = require('../../drivers/router/driver');
+const RouterDevice = require('../../drivers/router/device');
 
 const generate = (type, options) => utils.generateKeyPairSync(type, options);
 const [ed25519, otherEd25519, rsa] = [generate('ed25519'), generate('ed25519'), generate('rsa', { bits: 2048 })];
@@ -84,4 +90,136 @@ test('a router that gets an extra key type keeps its identity', async () => {
   });
   assert.match(hostKey, /^ssh-rsa /);
   await withServer([ed25519, rsa], null, (connect) => connect({ password: 'secret', hostKey }));
+});
+
+/** Runs `action(options, keysFile)` against a server that runs commands in a temporary home and reads the keys there, as Dropbear does. */
+const withRouter = async (action, { acceptKeys = true } = {}) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'openwrt-'));
+  const keysFile = path.join(home, '.ssh/authorized_keys');
+  const isAllowed = (key) => acceptKeys && fs.existsSync(keysFile) && fs.readFileSync(keysFile, 'utf8').split('\n').filter(Boolean)
+    .some((line) => utils.parseKey(line).getPublicSSH().equals(key));
+  const server = new Server({ hostKeys: [ed25519.private] }, (client) => {
+    client.on('error', () => {});
+    client.on('session', (acceptSession) => acceptSession().on('exec', (acceptExec, reject, { command }) => {
+      const stream = acceptExec();
+      execFile('sh', ['-c', command], { env: { PATH: process.env.PATH, HOME: home } }, (error, stdout) => {
+        stream.write(stdout);
+        stream.exit(error ? 1 : 0);
+        stream.end();
+      });
+    }));
+    client.on('authentication', (ctx) => {
+      if ((ctx.method === 'password' && ctx.password === 'secret') || (ctx.method === 'publickey' && isAllowed(ctx.key.data))) ctx.accept();
+      else ctx.reject(['password', 'publickey']);
+    });
+  });
+  await new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  try {
+    await action({ host: '127.0.0.1', port: server.address().port }, keysFile);
+  } finally {
+    server.close();
+    fs.rmSync(home, { recursive: true });
+  }
+};
+
+const createDriver = (homeyId, devices = []) => Object.assign(new RouterDriver(), {
+  homey: { cloud: { getHomeyId: async () => homeyId } }, getDevices: () => devices, log: () => {}, error: () => {},
+});
+
+const readTags = (file) => fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => line.split(' ').slice(2).join(' '));
+
+test('a password is used once: the settings only get a key, other keys stay', () => withRouter(async (address, keysFile) => {
+  fs.mkdirSync(path.dirname(keysFile), { mode: 0o700 });
+  fs.writeFileSync(keysFile, `${userKey.public.trim()} me@laptop`);
+  const login = async (driver, data, device) => {
+    const { router, settings } = await driver.connect({ ...address, ...data }, device);
+    await router.logout();
+    return settings;
+  };
+  const device = (settings) => ({ getSettings: () => settings });
+
+  const first = await login(createDriver('aaaaaaaaaaaaaaaa'), { username: '', password: 'secret' });
+  assert.deepStrictEqual(Object.keys(first).sort(), ['host', 'privateKey', 'sshPort', 'username']);
+  assert.ok(!JSON.stringify(first).includes('secret'));
+  assert.strictEqual(first.username, 'root');
+
+  const otherHomey = await login(createDriver('bbbbbbbbbbbbbbbb'), { password: 'secret' });
+  const paired = device(first);
+  const second = await login(createDriver('aaaaaaaaaaaaaaaa', [paired]), { password: 'secret' });
+  const tags = [first, otherHomey, second].map(({ privateKey }) => Router.getKeyTag(privateKey));
+  assert.deepStrictEqual(readTags(keysFile), ['me@laptop', ...tags]);
+
+  const repaired = await login(createDriver('aaaaaaaaaaaaaaaa', [paired]), { password: 'secret' }, paired);
+  assert.deepStrictEqual(readTags(keysFile), ['me@laptop', tags[1], Router.getKeyTag(repaired.privateKey)]);
+  assert.deepStrictEqual(await login(createDriver('aaaaaaaaaaaaaaaa'), { privateKey: repaired.privateKey }), { ...repaired });
+  await assert.rejects(login(createDriver('aaaaaaaaaaaaaaaa'), { password: 'wrong' }), { code: 'authFailed' });
+}));
+
+test('an own key is stored as it is, one with a passphrase is replaced by a key of the app', () => withRouter(async (address, keysFile) => {
+  fs.mkdirSync(path.dirname(keysFile), { mode: 0o700 });
+  fs.writeFileSync(keysFile, `${userKey.public.trim()}\n${encryptedKey.public.trim()}\n`);
+  const connect = async (data) => {
+    const { router, settings } = await createDriver('aaaaaaaaaaaaaaaa').connect({ ...address, ...data });
+    await router.logout();
+    return settings.privateKey;
+  };
+  assert.strictEqual(await connect({ privateKey: userKey.private }), userKey.private);
+  assert.strictEqual(readTags(keysFile).length, 2);
+  const key = await connect({ privateKey: encryptedKey.private, password: 'phrase' });
+  assert.ok(Router.getKeyTag(key) && !Router.hasPassphrase(key));
+  assert.strictEqual(readTags(keysFile).length, 3);
+}));
+
+test('a router that refuses keys gives an error and keeps no key', () => withRouter(async (address, keysFile) => {
+  await assert.rejects(createDriver('aaaaaaaaaaaaaaaa').connect({ ...address, password: 'secret' }), { code: 'keyInstallFailed' });
+  assert.deepStrictEqual(readTags(keysFile), []);
+}, { acceptKeys: false }));
+
+test('a repair erases the old password and restarts the device at once', async () => {
+  const settings = { password: 'secret' };
+  const store = {};
+  let starts = 0;
+  const device = Object.assign(new RouterDevice(), {
+    log: () => {},
+    error: () => {},
+    homey: { setTimeout: () => {}, clearInterval: () => {} },
+    getName: () => 'test',
+    setSettings: async (values) => Object.assign(settings, values),
+    setStoreValue: async (key, value) => {
+      store[key] = value;
+    },
+    onInit: async () => {
+      starts += 1;
+    },
+  });
+  const waiting = device.restartDevice(60000);
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+  await device.setLogin({ privateKey: 'key' }, 'identity');
+  await waiting;
+  assert.deepStrictEqual([settings, store, starts], [{ password: '', privateKey: 'key' }, { hostKey: 'identity' }, 1]);
+});
+
+test('a repair accepts the new identity of a router that was reset', () => withRouter(async (address) => {
+  const handlers = {};
+  let identity;
+  const device = {
+    getSettings: () => ({}),
+    getStoreValue: () => 'ssh-ed25519 old',
+    setLogin: async (settings, hostKey) => {
+      identity = hostKey;
+    },
+  };
+  await createDriver('aaaaaaaaaaaaaaaa', [device]).onRepair({ setHandler: (name, handler) => Object.assign(handlers, { [name]: handler }) }, device);
+  assert.deepStrictEqual(await handlers.pairSettings({ ...address, password: 'secret' }), { done: true });
+  assert.match(identity, /^ssh-ed25519 (?!old)/);
+}));
+
+test('pair and repair use the same view, and no setting holds a password', () => {
+  const read = (file) => fs.readFileSync(path.join(__dirname, '../../drivers/router', file), 'utf8');
+  assert.strictEqual(read('pair/router_pair.html'), read('repair/router_repair.html'));
+  assert.ok(!read('driver.settings.compose.json').includes('"id": "password"'));
 });

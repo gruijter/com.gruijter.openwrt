@@ -11,7 +11,9 @@
     "invalidPassword": "Ungültiges WakeOnLan-Passwort.",
     "routerNotFound": "Router nicht gefunden.",
     "invalidKey": "Ungültiger SSH-Schlüssel oder Passphrase.",
-    "hostKeyChanged": "Dieser Router hat eine neue Identität; akzeptiere sie in den Einstellungen, falls du ihn zurückgesetzt oder ersetzt hast."
+    "hostKeyChanged": "Dieser Router hat eine neue Identität; wähle Reparieren, falls du ihn zurückgesetzt oder ersetzt hast.",
+    "keyInstallFailed": "Der Router akzeptiert den SSH-Schlüssel der App nicht.",
+    "repair": "Anmeldung fehlgeschlagen; wähle Reparieren für dieses Gerät und melde dich erneut an."
   },
   "settings": {
     "restart": "Der Router verbindet sich mit den neuen Einstellungen neu."
@@ -23,6 +25,7 @@
     "port": "SSH-Port",
     "username": "Benutzername",
     "password": "Passwort",
+    "passwordHint": "Wird einmal verwendet und nicht gespeichert; danach nutzt die App ihren eigenen SSH-Schlüssel.",
     "key": "SSH-Schlüssel (optional)",
     "packages": "Fehlende Pakete auf dem Router installieren",
     "packagesHint": "Nötig für den Datenverkehr pro Gerät und zum Aufwecken von Geräten in anderen Netzwerken."

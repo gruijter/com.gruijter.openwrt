@@ -1,20 +1,34 @@
 <script>
 	Homey.setTitle(Homey.__('pair.title'));
-	Homey.hideLoadingOverlay();
+	const field = (id) => document.getElementById(id);
+
+	// Only a repair has settings
+	Homey.emit('getSettings').then((settings) => {
+		if (settings) {
+			field('host').value = settings.host || '';
+			field('port').value = settings.sshPort || 22;
+			field('username').value = settings.username || 'root';
+			field('packages').style.display = 'none';
+		}
+		Homey.hideLoadingOverlay();
+	}).catch((error) => {
+		Homey.hideLoadingOverlay();
+		Homey.alert(error, 'error');
+	});
 
 	async function save() {
-		const value = (id) => document.getElementById(id).value;
 		try {
 			Homey.showLoadingOverlay();
-			await Homey.emit('pairSettings', {
-				host: value('host').trim(),
-				port: Number(value('port')) || 22,
-				username: value('username').trim(),
-				password: value('password'),
-				privateKey: value('privateKey').trim(),
-				installPackages: document.getElementById('installPackages').checked,
+			const result = await Homey.emit('pairSettings', {
+				host: field('host').value.trim(),
+				port: Number(field('port').value) || 22,
+				username: field('username').value.trim(),
+				password: field('password').value,
+				privateKey: field('privateKey').value.trim(),
+				installPackages: field('installPackages').checked,
 			});
 			Homey.hideLoadingOverlay();
+			if (result && result.done) Homey.done();
 		} catch (error) {
 			Homey.hideLoadingOverlay();
 			Homey.alert(error, 'error');
@@ -37,11 +51,13 @@
 <div class="homey-form-group">
 	<label class="homey-form-label" for="password" data-i18n="pair.password"></label>
 	<input class="homey-form-input" id="password" type="password" value="" />
+	<p class="homey-subtitle" data-i18n="pair.passwordHint"></p>
 </div>
 <div class="homey-form-group">
 	<label class="homey-form-label" for="privateKey" data-i18n="pair.key"></label>
 	<textarea class="homey-form-textarea" id="privateKey" rows="3" autocomplete="off" spellcheck="false"></textarea>
 </div>
+<div id="packages">
 <fieldset class="homey-form-checkbox-set">
 	<label class="homey-form-checkbox">
 		<input class="homey-form-checkbox-input" id="installPackages" type="checkbox" />
@@ -50,4 +66,5 @@
 	</label>
 </fieldset>
 <p class="homey-subtitle" data-i18n="pair.packagesHint"></p>
+</div>
 <button class="homey-button-primary-full" onclick="save()" data-i18n="pair.connect"></button>
