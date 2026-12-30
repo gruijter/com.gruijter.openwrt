@@ -11,7 +11,7 @@
     "invalidPassword": "Ugyldig WakeOnLan-adgangskode.",
     "routerNotFound": "Router ikke fundet.",
     "invalidKey": "Ugyldig SSH-nøgle eller adgangssætning.",
-    "hostKeyChanged": "Routerens identitet er ændret. Hvis du har nulstillet eller udskiftet den, skal du acceptere det i indstillingerne."
+    "hostKeyChanged": "Routeren har en ny identitet; accepter den i indstillingerne, hvis du har nulstillet eller udskiftet den."
   },
   "settings": {
     "restart": "Routeren opretter forbindelse igen med de nye indstillinger."
@@ -25,6 +25,6 @@
     "password": "Adgangskode",
     "key": "SSH-nøgle (valgfri)",
     "packages": "Installer manglende pakker på routeren",
-    "packagesHint": "Nødvendigt for trafik pr. enhed (nlbwmon) og for at vække enheder i andre netværk (etherwake)."
+    "packagesHint": "Nødvendigt for trafik pr. enhed og for at vække enheder i andre netværk."
   }
 }

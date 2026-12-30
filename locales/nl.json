@@ -11,7 +11,7 @@
     "invalidPassword": "Ongeldig WakeOnLan-wachtwoord.",
     "routerNotFound": "Router niet gevonden.",
     "invalidKey": "Ongeldige SSH-sleutel of wachtwoordzin.",
-    "hostKeyChanged": "De identiteit van deze router is veranderd. Heb je hem gereset of vervangen, accepteer dat dan in de instellingen."
+    "hostKeyChanged": "Deze router heeft een nieuwe identiteit; accepteer die in de instellingen als je hem hebt gereset of vervangen."
   },
   "settings": {
     "restart": "De router maakt opnieuw verbinding met de nieuwe instellingen."
@@ -25,6 +25,6 @@
     "password": "Wachtwoord",
     "key": "SSH-sleutel (optioneel)",
     "packages": "Ontbrekende pakketten op de router installeren",
-    "packagesHint": "Nodig voor verkeer per apparaat (nlbwmon) en om apparaten in andere netwerken te wekken (etherwake)."
+    "packagesHint": "Nodig voor verkeer per apparaat en om apparaten in andere netwerken te wekken."
   }
 }

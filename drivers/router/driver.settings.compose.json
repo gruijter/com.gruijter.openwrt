@@ -578,19 +578,19 @@
           "ar": "تثبيت الحزم الناقصة على الراوتر"
         },
         "hint": {
-          "en": "Needed for traffic per device (nlbwmon) and for waking devices in other networks (etherwake).",
-          "nl": "Nodig voor verkeer per apparaat (nlbwmon) en om apparaten in andere netwerken te wekken (etherwake).",
-          "da": "Nødvendigt for trafik pr. enhed (nlbwmon) og for at vække enheder i andre netværk (etherwake).",
-          "de": "Nötig für den Datenverkehr pro Gerät (nlbwmon) und zum Aufwecken von Geräten in anderen Netzwerken (etherwake).",
-          "es": "Necesario para el tráfico por dispositivo (nlbwmon) y para despertar dispositivos en otras redes (etherwake).",
-          "fr": "Nécessaire pour le trafic par appareil (nlbwmon) et pour réveiller des appareils sur d'autres réseaux (etherwake).",
-          "it": "Necessario per il traffico per dispositivo (nlbwmon) e per riattivare dispositivi in altre reti (etherwake).",
-          "no": "Nødvendig for trafikk per enhet (nlbwmon) og for å vekke enheter i andre nettverk (etherwake).",
-          "sv": "Behövs för trafik per enhet (nlbwmon) och för att väcka enheter i andra nätverk (etherwake).",
-          "pl": "Potrzebne do pomiaru ruchu urządzeń (nlbwmon) i wybudzania urządzeń w innych sieciach (etherwake).",
-          "ru": "Нужно для трафика по устройствам (nlbwmon) и пробуждения устройств в других сетях (etherwake).",
-          "ko": "기기별 트래픽(nlbwmon)과 다른 네트워크의 기기 깨우기(etherwake)에 필요합니다.",
-          "ar": "مطلوب لحركة المرور لكل جهاز (nlbwmon) ولإيقاظ الأجهزة في الشبكات الأخرى (etherwake)."
+          "en": "Needed for traffic per device and for waking devices in other networks.",
+          "nl": "Nodig voor verkeer per apparaat en om apparaten in andere netwerken te wekken.",
+          "da": "Nødvendigt for trafik pr. enhed og for at vække enheder i andre netværk.",
+          "de": "Nötig für den Datenverkehr pro Gerät und zum Aufwecken von Geräten in anderen Netzwerken.",
+          "es": "Necesario para el tráfico por dispositivo y para despertar dispositivos en otras redes.",
+          "fr": "Nécessaire pour le trafic par appareil et pour réveiller des appareils sur d'autres réseaux.",
+          "it": "Necessario per il traffico per dispositivo e per riattivare dispositivi in altre reti.",
+          "no": "Nødvendig for trafikk per enhet og for å vekke enheter i andre nettverk.",
+          "sv": "Behövs för trafik per enhet och för att väcka enheter i andra nätverk.",
+          "pl": "Potrzebne do pomiaru ruchu urządzeń i wybudzania urządzeń w innych sieciach.",
+          "ru": "Нужно для трафика по устройствам и пробуждения устройств в других сетях.",
+          "ko": "기기별 트래픽과 다른 네트워크의 기기 깨우기에 필요합니다.",
+          "ar": "مطلوب لحركة المرور لكل جهاز ولإيقاظ الأجهزة في الشبكات الأخرى."
         },
         "value": false
       }

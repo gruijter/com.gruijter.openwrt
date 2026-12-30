@@ -18,6 +18,6 @@
     "en": "Remove CPU scaling capability when not available. Improve polling rubsustness. Reduced router CPU load. Improved translations."
   },
   "2.0.0": {
-    "en": "Added SSH key login and a flow trigger for devices that move to another access point. Blocking now covers all MAC addresses of a device. Improved presence detection, speeds and tri-band WiFi. Tracked devices that leave are reported sooner (with \"Fast offline device detection\" on). New devices are excluded from Homey Energy by default (Homey v13.6.0+). Packages are only installed with your permission. Minor other fixes and improvements."
+    "en": "Added SSH key login and a flow trigger for devices that move to another access point. Blocking now covers all MAC addresses of a device. Faster and more reliable presence detection. New devices are excluded from Homey Energy. Packages are only installed with your permission. Minor other fixes and improvements."
   }
 }

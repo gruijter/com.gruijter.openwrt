@@ -11,7 +11,7 @@
     "invalidPassword": "Mot de passe WakeOnLan non valide.",
     "routerNotFound": "Routeur introuvable.",
     "invalidKey": "Clé SSH ou phrase secrète non valide.",
-    "hostKeyChanged": "L'identité de ce routeur a changé. Si vous l'avez réinitialisé ou remplacé, acceptez-le dans les paramètres."
+    "hostKeyChanged": "Ce routeur a une nouvelle identité ; acceptez-la dans les paramètres si vous l'avez réinitialisé ou remplacé."
   },
   "settings": {
     "restart": "Le routeur se reconnecte avec les nouveaux paramètres."
@@ -25,6 +25,6 @@
     "password": "Mot de passe",
     "key": "Clé SSH (facultatif)",
     "packages": "Installer les paquets manquants sur le routeur",
-    "packagesHint": "Nécessaire pour le trafic par appareil (nlbwmon) et pour réveiller des appareils sur d'autres réseaux (etherwake)."
+    "packagesHint": "Nécessaire pour le trafic par appareil et pour réveiller des appareils sur d'autres réseaux."
   }
 }
