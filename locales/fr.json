@@ -13,6 +13,7 @@
     "invalidKey": "Clé SSH ou phrase secrète non valide.",
     "hostKeyChanged": "Ce routeur a une nouvelle identité ; choisissez Réparer si vous l'avez réinitialisé ou remplacé.",
     "keyInstallFailed": "Le routeur n'accepte pas la clé SSH de l'application.",
+    "routerInUse": "Cette adresse appartient à un autre routeur dans Homey.",
     "repair": "Connexion impossible ; choisissez Réparer pour cet appareil et reconnectez-vous."
   },
   "settings": {

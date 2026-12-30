@@ -13,6 +13,7 @@
     "invalidKey": "Ongeldige SSH-sleutel of wachtwoordzin.",
     "hostKeyChanged": "Deze router heeft een nieuwe identiteit; kies Repareren als je hem hebt gereset of vervangen.",
     "keyInstallFailed": "De router accepteert de SSH-sleutel van de app niet.",
+    "routerInUse": "Dit adres hoort bij een andere router in Homey.",
     "repair": "Inloggen lukt niet; kies Repareren bij dit apparaat en log opnieuw in."
   },
   "settings": {

@@ -13,6 +13,7 @@
     "invalidKey": "Clave SSH o frase de contraseña no válida.",
     "hostKeyChanged": "Este router tiene una nueva identidad; elige Reparar si lo has restablecido o reemplazado.",
     "keyInstallFailed": "El router no acepta la clave SSH de la aplicación.",
+    "routerInUse": "Esta dirección pertenece a otro router en Homey.",
     "repair": "No se puede iniciar sesión; elige Reparar en este dispositivo e inicia sesión de nuevo."
   },
   "settings": {

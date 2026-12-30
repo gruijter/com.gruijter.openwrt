@@ -128,6 +128,9 @@ const createDriver = (homeyId, devices = []) => Object.assign(new RouterDriver()
   homey: { cloud: { getHomeyId: async () => homeyId } }, getDevices: () => devices, log: () => {}, error: () => {},
 });
 
+// The temporary home is not a router: it has no system information to read
+Router.prototype.getStaticRouterInfo = async () => ({ uniqueId: 'AA:AA:AA:AA:AA:AA' });
+
 const readTags = (file) => fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => line.split(' ').slice(2).join(' '));
 
 test('a password is used once: the settings only get a key, other keys stay', () => withRouter(async (address, keysFile) => {
@@ -138,7 +141,7 @@ test('a password is used once: the settings only get a key, other keys stay', ()
     await router.logout();
     return settings;
   };
-  const device = (settings) => ({ getSettings: () => settings });
+  const device = (settings) => ({ getSettings: () => settings, getData: () => ({}) });
 
   const first = await login(createDriver('aaaaaaaaaaaaaaaa'), { username: '', password: 'secret' });
   assert.deepStrictEqual(Object.keys(first).sort(), ['host', 'privateKey', 'sshPort', 'username']);
@@ -179,13 +182,17 @@ test('a router that refuses keys gives an error and keeps no key', () => withRou
 
 test('a repair erases the old password and restarts the device at once', async () => {
   const settings = { password: 'secret' };
-  const store = {};
+  const store = { install_etherwake: { time: 1 } };
   let starts = 0;
   const device = Object.assign(new RouterDevice(), {
     log: () => {},
     error: () => {},
     homey: { setTimeout: () => {}, clearInterval: () => {} },
     getName: () => 'test',
+    getSettings: () => settings,
+    unsetStoreValue: async (key) => {
+      delete store[key];
+    },
     setSettings: async (values) => Object.assign(settings, values),
     setStoreValue: async (key, value) => {
       store[key] = value;
@@ -203,11 +210,103 @@ test('a repair erases the old password and restarts the device at once', async (
   assert.deepStrictEqual([settings, store, starts], [{ password: '', privateKey: 'key' }, { hostKey: 'identity' }, 1]);
 });
 
+test('a retry that fails after a repair does not make the device unavailable', async () => {
+  const unavailable = [];
+  const oldRun = {};
+  const device = Object.assign(new RouterDevice(), {
+    log: () => {},
+    error: () => {},
+    homey: { __: (key) => key },
+    driver: { translateError: () => 'old error' },
+    getSettings: () => ({}),
+    getStoreValue: () => null,
+    destroyListeners: async () => {},
+    setUnavailable: async (text) => unavailable.push(text),
+    restartDevice: async () => unavailable.push('restart'),
+    router: {
+      updateOptions: () => {},
+      getStaticRouterInfo: () => new Promise((resolve, reject) => {
+        oldRun.fail = () => reject(new Error('timeout'));
+      }),
+    },
+  });
+  const run = device.onInit();
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+  device.initRun += 1;
+  oldRun.fail();
+  await run;
+  assert.deepStrictEqual(unavailable, []);
+});
+
+test('a replaced key of the app is removed from the router, the same key and other keys stay', () => withRouter(async (address, keysFile) => {
+  const login = async () => {
+    const { router, settings } = await createDriver('aaaaaaaaaaaaaaaa').connect({ ...address, password: 'secret' });
+    await router.logout();
+    return settings;
+  };
+  const old = await login();
+  fs.appendFileSync(keysFile, `${userKey.public.trim()} me@laptop\n`);
+  let settings = old;
+  const device = Object.assign(new RouterDevice(), {
+    log: () => {}, error: () => {}, getStoreValue: () => '', getSettings: () => settings,
+  });
+  device.keepOldLogin(old);
+  await device.removeOldKey();
+  assert.strictEqual(readTags(keysFile).length, 2);
+  device.keepOldLogin(old);
+  settings = { ...old, privateKey: userKey.private };
+  await device.removeOldKey();
+  assert.deepStrictEqual(readTags(keysFile), ['me@laptop']);
+}));
+
+test('a key that the router does not know is refused, also when the router has no password', async () => {
+  const server = new Server({ hostKeys: [ed25519.private] }, (client) => {
+    client.on('error', () => {});
+    client.on('authentication', (ctx) => (ctx.method === 'none' ? ctx.accept() : ctx.reject(['publickey'])));
+  });
+  await new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  try {
+    const router = new Router({ host: '127.0.0.1', sshPort: server.address().port, privateKey: userKey.private });
+    await assert.rejects(router.login(), { code: 'authFailed' });
+  } finally {
+    server.close();
+  }
+});
+
+test('a linked key file stays a link', () => withRouter(async (address, keysFile) => {
+  const target = path.join(path.dirname(path.dirname(keysFile)), 'keys');
+  fs.mkdirSync(path.dirname(keysFile), { mode: 0o700 });
+  fs.writeFileSync(target, `${userKey.public.trim()} me@laptop\n`);
+  fs.symlinkSync(target, keysFile);
+  const { router, settings } = await createDriver('aaaaaaaaaaaaaaaa').connect({ ...address, password: 'secret' });
+  assert.strictEqual(readTags(target).length, 2);
+  await router.removeKeys(Router.getKeyTag(settings.privateKey));
+  await router.logout();
+  assert.ok(fs.lstatSync(keysFile).isSymbolicLink());
+  assert.deepStrictEqual(readTags(target), ['me@laptop']);
+}));
+
+test('a repair refuses the address of another router before a key is installed', () => withRouter(async (address, keysFile) => {
+  const createDevice = (id) => ({ getSettings: () => ({ id }), getData: () => ({ id }) });
+  const [device, other] = [createDevice('BB:BB:BB:BB:BB:BB'), createDevice('AA:AA:AA:AA:AA:AA')];
+  const data = { ...address, password: 'secret' };
+  await assert.rejects(createDriver('aaaaaaaaaaaaaaaa', [device, other]).connect(data, device), { code: 'routerInUse' });
+  assert.ok(!fs.existsSync(keysFile));
+  const { router, routerInfo } = await createDriver('aaaaaaaaaaaaaaaa', [device]).connect(data, device);
+  await router.logout();
+  assert.strictEqual(routerInfo.uniqueId, 'AA:AA:AA:AA:AA:AA');
+}));
+
 test('a repair accepts the new identity of a router that was reset', () => withRouter(async (address) => {
   const handlers = {};
   let identity;
   const device = {
     getSettings: () => ({}),
+    getData: () => ({}),
     getStoreValue: () => 'ssh-ed25519 old',
     setLogin: async (settings, hostKey) => {
       identity = hostKey;

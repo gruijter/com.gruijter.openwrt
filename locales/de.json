@@ -13,6 +13,7 @@
     "invalidKey": "Ungültiger SSH-Schlüssel oder Passphrase.",
     "hostKeyChanged": "Dieser Router hat eine neue Identität; wähle Reparieren, falls du ihn zurückgesetzt oder ersetzt hast.",
     "keyInstallFailed": "Der Router akzeptiert den SSH-Schlüssel der App nicht.",
+    "routerInUse": "Diese Adresse gehört zu einem anderen Router in Homey.",
     "repair": "Anmeldung fehlgeschlagen; wähle Reparieren für dieses Gerät und melde dich erneut an."
   },
   "settings": {

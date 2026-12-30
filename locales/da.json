@@ -13,6 +13,7 @@
     "invalidKey": "Ugyldig SSH-nøgle eller adgangssætning.",
     "hostKeyChanged": "Routeren har en ny identitet; vælg Reparer, hvis du har nulstillet eller udskiftet den.",
     "keyInstallFailed": "Routeren accepterer ikke appens SSH-nøgle.",
+    "routerInUse": "Denne adresse tilhører en anden router i Homey.",
     "repair": "Login mislykkedes; vælg Reparer for denne enhed, og log ind igen."
   },
   "settings": {

@@ -13,6 +13,7 @@
     "invalidKey": "잘못된 SSH 키 또는 암호문입니다.",
     "hostKeyChanged": "라우터를 초기화하거나 교체했다면 복구를 선택하세요. 라우터 ID가 바뀌었습니다.",
     "keyInstallFailed": "라우터가 앱의 SSH 키를 허용하지 않습니다.",
+    "routerInUse": "이 주소는 Homey의 다른 라우터에 속합니다.",
     "repair": "로그인할 수 없습니다. 이 기기에서 복구를 선택해 다시 로그인하세요."
   },
   "settings": {

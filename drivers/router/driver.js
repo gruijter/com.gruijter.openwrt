@@ -79,7 +79,7 @@ module.exports = class MyDriver extends Homey.Driver {
    * Logs in with what the user entered. A password or passphrase is used once and never stored: the router gets a key.
    * @param {object} data - host, port, username, password and privateKey.
    * @param {Device} [device] - The device to repair.
-   * @returns {Promise<{router: Router, settings: object}>} A router that is logged in, and the settings for the next logins.
+   * @returns {Promise<{router: Router, routerInfo: object, settings: object}>} A router that is logged in, and the settings for the next logins.
    */
   async connect(data, device) {
     const { password, host } = data;
@@ -89,8 +89,12 @@ module.exports = class MyDriver extends Homey.Driver {
     const router = new Router({
       host, sshPort, username, password, privateKey,
     });
+    let routerInfo;
     try {
       await router.login();
+      routerInfo = await router.getStaticRouterInfo();
+      const isOther = (d) => d !== device && (d.getSettings().id || d.getData().id) === routerInfo.uniqueId;
+      if (device && this.getDevices().some(isOther)) throw Object.assign(new Error('Another device has this router'), { code: 'routerInUse' });
       if (!privateKey || Router.hasPassphrase(privateKey)) {
         const tagPrefix = Router.getKeyTagPrefix(await this.homey.cloud.getHomeyId());
         privateKey = await router.installKey(tagPrefix);
@@ -104,6 +108,7 @@ module.exports = class MyDriver extends Homey.Driver {
     }
     return {
       router,
+      routerInfo,
       settings: {
         host, sshPort, username, privateKey,
       },
@@ -120,7 +125,7 @@ module.exports = class MyDriver extends Homey.Driver {
       try {
         const login = await this.connect(data);
         router = login.router;
-        const routerInfo = await router.getStaticRouterInfo();
+        const { routerInfo } = login;
         const capabilities = this.getCapabilityList(routerInfo);
         deviceList = [{
           name: `${routerInfo.hostname}`,
@@ -169,9 +174,9 @@ module.exports = class MyDriver extends Homey.Driver {
 
     session.setHandler('pairSettings', async (data) => {
       try {
-        const { router, settings } = await this.connect(data, device);
+        const { router, routerInfo, settings } = await this.connect(data, device);
         await router.logout().catch(this.error);
-        await device.setLogin(settings, router.hostKey);
+        await device.setLogin({ ...settings, id: routerInfo.uniqueId }, router.hostKey);
         return { done: true };
       } catch (error) {
         this.error(error);
@@ -273,6 +278,8 @@ module.exports = class MyDriver extends Homey.Driver {
     this.reportedRouters.add(routerId);
     const oldDevicesMap = new Map(this.knownDevices.map((d) => [d.mac, d]));
 
+    // A replaced router has another id than its Homey device
+    for (const device of attachedDevices || []) device.routerId = routerId;
     this.knownDevices = Router.aggregateDevices(
       { routerId, routerName, isInternetRouter },
       attachedDevices,

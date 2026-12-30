@@ -36,6 +36,8 @@ const ROLE_KEYS = ['isInternetRouter', 'isDhcpServer', 'isFirewall', 'isAp'];
 class RouterDevice extends Device {
 
   async onInit() {
+    this.initRun = (this.initRun || 0) + 1;
+    const run = this.initRun;
     try {
       await this.destroyListeners();
       this.busy = false;
@@ -56,17 +58,20 @@ class RouterDevice extends Device {
       if (this.router.hostKey !== this.getStoreValue('hostKey')) await this.setStoreValue('hostKey', this.router.hostKey);
       // Devices from before the key login still have a password, which a key without passphrase does not need
       if (options.password && options.privateKey && !Router.hasPassphrase(options.privateKey)) await this.setSettings({ password: '' });
+      this.removeOldKey().catch(this.error);
       if (await this.installPackages(sysInfo)) sysInfo = await this.router.getStaticRouterInfo();
       await this.updateSysInfo(sysInfo);
       await migrateCapabilities(this, this.driver.getCapabilityList({ ...sysInfo, ...this.getRoles() }));
       this.lastSysInfoTm = Date.now();
       this.lastStoreTm = Date.now();
+      if (run !== this.initRun) return;
       this.registerListeners();
       if (this.deleted || this.restarting) return;
       this.startPolling(pollingInterval).catch(this.error);
       this.log(`${this.getName()} has been initialized`);
     } catch (error) {
       this.error(error);
+      if (run !== this.initRun) return; // A repair already started a new run
       const text = LOGIN_ERRORS.includes(error.code) ? this.homey.__('errors.repair') : this.driver.translateError(error);
       this.setUnavailable(text).catch(() => null);
       this.restartDevice(60 * 1000).catch(this.error);
@@ -127,18 +132,52 @@ class RouterDevice extends Device {
 
   async onSettings({ oldSettings, newSettings, changedKeys }) {
     this.log(`${this.getName()} settings where changed`, changedKeys);
+    this.keepOldLogin(oldSettings);
     if (changedKeys.includes('host') || changedKeys.includes('sshPort')) await this.unsetStoreValue('hostKey');
     if (changedKeys.includes('installPackages')) {
-      for (const name of ['luci-app-nlbwmon', 'etherwake']) await this.unsetStoreValue(`install_${name}`);
+      await this.allowPackageRetry();
     }
     this.restartDevice(3 * 1000).catch(this.error);
     return this.homey.__('settings.restart');
   }
 
+  async allowPackageRetry() {
+    for (const name of ['luci-app-nlbwmon', 'etherwake']) await this.unsetStoreValue(`install_${name}`);
+  }
+
+  /** Keeps the login that is replaced, to remove its key from the router once the new login works. */
+  keepOldLogin({
+    host, sshPort, username, privateKey,
+  }) {
+    if (this.oldLogin || !Router.getKeyTag(privateKey)) return;
+    this.oldLogin = {
+      host, sshPort, username, privateKey, hostKey: this.getStoreValue('hostKey') || '',
+    };
+  }
+
+  async removeOldKey() {
+    const { oldLogin } = this;
+    if (!oldLogin) return;
+    this.oldLogin = null;
+    const tag = Router.getKeyTag(oldLogin.privateKey);
+    if (tag === Router.getKeyTag(this.getSettings().privateKey)) return;
+    const router = new Router(oldLogin);
+    try {
+      await router.removeKeys(tag);
+    } catch (error) {
+      this.log('The previous key is not on the router', error.message);
+    } finally {
+      await router.logout();
+    }
+  }
+
   /** Stores the login after a repair. The password of a device from before the key login is erased. */
   async setLogin(settings, hostKey) {
+    this.keepOldLogin(this.getSettings());
     await this.setSettings({ ...settings, password: '' });
     await this.setStoreValue('hostKey', hostKey);
+    await this.allowPackageRetry(); // The router can be reset or replaced
+    this.initRun += 1;
     if (this.skipWait) this.skipWait();
     else this.restartDevice(1000).catch(this.error);
   }
@@ -178,13 +217,14 @@ class RouterDevice extends Device {
     try {
       if (this.restarting) return;
       this.restarting = true;
+      const skipped = new Promise((resolve) => {
+        this.skipWait = resolve;
+      });
       await this.stopPolling();
       await this.storeKnownDevices();
       const dly = delay || 2000;
       this.log(`Device will restart in ${dly / 1000} seconds`);
-      await Promise.race([this.wait(dly), new Promise((resolve) => {
-        this.skipWait = resolve;
-      })]);
+      await Promise.race([this.wait(dly), skipped]);
       this.skipWait = null;
       this.restarting = false;
       if (this.deleted) return;
